@@ -59,7 +59,28 @@ def packet(level: str, idx: int, natal: str) -> dict:
     up = E.upper(level)
     ce = E.resolve(p.stack, up).element if up else None
     cond, flow = E.relation(ne, pe), E.relation(pe, ce)
-    ji = E.moving(ba.lines, nat.lines) if ba and nat else []
+    # the ji (23 Nov 2026): against the container's ba at the day and the hour, the period's own from the month
+    # up; what is read goes by the count of moving lines (E.ji_reading)
+    J = E.ji(p, ni["month"])
+    JR = E.ji_reading(J)
+    ji = J["lines"] if J else []
+    jf = J["against"] if J else None
+    jwhose = None
+    if J:
+        jwhose = (f"the {E.LABEL[J['of']]}'s figure"
+                  + (f" (a 5, read by the {E.LABEL[J['from']]}'s)" if J["from"] != J["of"] else "")
+                  if J["container"] else "the field")
+
+    def _lw(ls):
+        return f"line{'s' if len(ls) > 1 else ''} {', '.join(map(str, ls))}"
+
+    jread = " and ".join(
+        f"{pt['fig'].n} {pt['fig'].name}, whole" if pt["whole"]
+        else f"{pt['fig'].n} {pt['fig'].name}, {_lw(pt['lines'])}{', which hold still' if pt['which'] == 'native' else ''}"
+        for pt in JR["parts"]) if JR else None
+    jtext = "\n\n".join(t for t in (
+        book_text(pt["fig"].n, [], False) if pt["whole"] else line_text(pt["fig"].n, pt["lines"])
+        for pt in JR["parts"]) if t) if JR else None
     shi_lines = sh["lines"] if ba and nb else []
     b = L.brief(p.number)
     condition = ({"native": ne, "field": pe, "relation": cond, "word": L.relation_word(cond),
@@ -82,8 +103,7 @@ def packet(level: str, idx: int, natal: str) -> dict:
     sources = {
         "ba": {"label": f"the period's figure, {ba.n} {ba.name}", "short": book_text(ba.n, [], False),
                "full": book_text(ba.n, [], True)} if ba else None,
-        "ji": {"label": f"what the person meets: {ba.n} at line {', '.join(map(str, ji))}",
-               "short": line_text(ba.n, ji), "full": line_text(ba.n, ji)} if ba and ji else None,
+        "ji": {"label": f"what the person meets: {jread}", "short": jtext, "full": jtext} if JR and jtext else None,
         "shi": {"label": f"what moves into the next period: {ba.n} at line {', '.join(map(str, shi_lines))}, "
                          f"becoming {nb.n} {nb.name}",
                 "short": line_text(ba.n, shi_lines),
@@ -106,6 +126,12 @@ def packet(level: str, idx: int, natal: str) -> dict:
         "ba": _hex(ba), "inherited": p.own.inherited,
         "native": {**_hex(nat), "natalMonth": ni["month"]} if nat else None,
         "ji": ji,
+        "jiOf": {"n": jf.n, "name": jf.name, "level": J["of"], "from": J["from"], "container": J["container"],
+                 "whose": jwhose} if J else None,
+        "jiRead": {"count": JR["count"], "governs": JR["governs"], "text": jread,
+                   "parts": [{"which": pt["which"], "n": pt["fig"].n, "name": pt["fig"].name, "lines": pt["lines"],
+                              "whole": pt["whole"]} for pt in JR["parts"]]} if JR else None,
+        "mirrored": _hex(E.mirrored(nat)) if nat else None, "polarity": _hex(E.polarity(nat)) if nat else None,
         "shi": {"to": sh["to"], "ba": _hex(nb), "lines": shi_lines,
                 "span": {"start": _iso(sh["start"]), "end": _iso(sh["end"])}},
         "condition": condition, "flow": flow_r, "sources": sources,

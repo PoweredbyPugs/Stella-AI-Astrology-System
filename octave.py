@@ -175,7 +175,11 @@ Every number and text comes from a tool; never compute Ki, a figure or a relatio
    palace; with natal, the full packet with ji and the six sources.
 4. get_octave_condition(natal, level, datetime): the condition and the flow with their words and
    readings, the composed statement and the quiet sentence.
-5. get_native_figure(natal, level, datetime): the native hexagram, the ji lines and the ba's text there.
+5. get_native_figure(natal, level, datetime): the native hexagram (principal over inner), the ba it is read
+   against (at the day and the hour, its container's), the ji lines, and what is read by their count.
+   get_mirrored_figure(hexagram) and get_polarity_figure(hexagram) read one figure without changing lines:
+   mirrored when someone else is involved, polarity when the reading does not match the period or the
+   question is what is missing, either when nothing is moving.
 6. get_octave_shi(level, datetime, natal): the lines that change into the next period, and the text.
 7. get_palace(level, datetime, natal): the Lo Shu flight, flags, house line and star.
 8. get_octave_point(number): one point's brief, tending and family; the Tri-force at 3, 6, 9.

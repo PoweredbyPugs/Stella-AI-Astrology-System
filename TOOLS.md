@@ -1,4 +1,4 @@
-# Stella MCP Server — 106 Tools
+# Stella MCP Server — 108 Tools
 
 *Last updated: Nov 14, 2026*
 
@@ -95,11 +95,13 @@ The three-number reading has no hierarchy: a 5 in the middle takes the other num
 | 99 | `get_palace` | The Lo Shu palace of a period: nine cells, Five Yellow, Broken, Own and Opposite flags, the house line and direction, the star |
 | 100 | `get_octave_point` | One of the nine points: name, question, function, image, shadow, practice, family, tending, and the Tri-force figure at 3, 6, 9 |
 | 101 | `get_octave_line` | One of the six circuit lines: verb, kind, practice and its figure; a line through 5 resolves the 5 at a datetime |
-| 102 | `write_octave_forecast` | One paragraph of synthesis for a period: Jev reads and grades, the writer phrases, one rewrite, cached (prompt v4) |
-| 103 | `write_octave_statement` | One written thought of two or three sentences under the headline: Jev decides and grades, the writer phrases, cached (statement s2); null with the composed sentence if nothing passes |
-| 104 | `explain_octave_statement` | The reading of the written thought: each phrase quoted and opened, the whole, questions to sit with, a closing line (explain x1) |
+| 102 | `write_octave_forecast` | One paragraph of synthesis for a period: Jev reads and grades, the writer phrases, one rewrite, cached (prompt v5) |
+| 103 | `write_octave_statement` | One written thought of two or three sentences under the headline: Jev decides and grades, the writer phrases, cached (statement s3); null with the composed sentence if nothing passes |
+| 104 | `explain_octave_statement` | The reading of the written thought: each phrase quoted and opened, the whole, questions to sit with, a closing line (explain x2) |
+| 107 | `get_mirrored_figure` | A hexagram turned upside down (50 gives 49) with the book's reading: one figure read without changing lines |
+| 108 | `get_polarity_figure` | A hexagram with every line changed (50 gives 3) with the book's reading: the complement, what is missing |
 
-Math in `octave_math.py`; text in `data/gnostic.json`. Rows 95-104 are in `octave_tools.py` (engine `octave_engine.py`, ledger `octave_ledger.py`, pipelines `octave_forecast.py`). Rows 105-106 are in `skyki.py`. Framework as the `octave://framework` resource and the `octave_reading` and `octave_period_reading` prompts; the ledger as `octave://ledger`. Reference: `docs/OCTAVE_REFERENCE.md`.
+Math in `octave_math.py`; text in `data/gnostic.json`. Rows 95-104 and 107-108 are in `octave_tools.py` (engine `octave_engine.py`, ledger `octave_ledger.py`, pipelines `octave_forecast.py`). Rows 105-106 are in `skyki.py`. Framework as the `octave://framework` resource and the `octave_reading` and `octave_period_reading` prompts; the ledger as `octave://ledger`. Reference: `docs/OCTAVE_REFERENCE.md`.
 
 ## Convergence Ki (5-level solar-terrestrial cascade)
 

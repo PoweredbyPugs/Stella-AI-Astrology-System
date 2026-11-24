@@ -103,7 +103,9 @@ async def get_octave_condition(natal: str, level: str, datetime: Optional[str] =
 
 async def get_native_figure(natal: str, level: str, datetime: Optional[str] = None,
                             idx: Optional[int] = None) -> str:
-    """The ba (the period's figure), the native figure and the ji lines where they differ, with the ba's text at those lines.
+    """The ji: the native figure (principal number over inner number) against the ba it is read against, the lines where they differ, and the text read there.
+
+    At the day and the hour the native figure is read against its container's ba (a day against the month's, an hour against the day's); from the month up against the period's own. `against` names that figure, `ji` the lines that move from it to the native figure, and `read` what is read by their count: one or two, those lines in the ba; three, both figures whole; four or five, the lines that hold still, in the native figure; six, the native figure whole; none, the ba whole. `governs` is the line that leads. `mirrored` and `polarity` are the native figure turned upside down and with every line changed.
 
     Args:
         natal: birth date YYYY-MM-DD
@@ -113,9 +115,10 @@ async def get_native_figure(natal: str, level: str, datetime: Optional[str] = No
     """
     try:
         d = P.packet(level, _idx(level, datetime, idx), natal)
-        ba = d["ba"]
-        return _out({"level": level, "idx": d["idx"], "ba": ba, "native": d["native"], "ji": d["ji"],
-                     "text": P.line_text(ba["n"], d["ji"]) if ba and d["ji"] else None})
+        src = d["sources"]["ji"]
+        return _out({"level": level, "idx": d["idx"], "ba": d["ba"], "native": d["native"], "against": d["jiOf"],
+                     "ji": d["ji"], "read": d["jiRead"], "text": src["short"] if src else None,
+                     "mirrored": d["mirrored"], "polarity": d["polarity"]})
     except ValueError as e:
         return _err(e)
 
@@ -271,7 +274,40 @@ async def explain_octave_statement(natal: str, level: str, datetime: Optional[st
     return await asyncio.to_thread(_written, F.explain, level, datetime, idx, natal)
 
 
+def _turned(hexagram: int, how: str, full: bool) -> str:
+    try:
+        n = int(hexagram)
+        if not 1 <= n <= 64:
+            raise ValueError("hexagram must be 1 to 64")
+        f = E.hex_from_lines(E.lines_of(n))
+        t = E.mirrored(f) if how == "mirrored" else E.polarity(f)
+        return _out({"of": P._hex(f), how: P._hex(t), "same": t.n == f.n, "text": P.book_text(t.n, [], full)})
+    except ValueError as e:
+        return _err(e)
+
+
+async def get_mirrored_figure(hexagram: int, full: bool = False) -> str:
+    """A hexagram mirrored: the figure turned upside down (50 gives 49), with the book's reading of it. One of the two ways to read a figure without changing lines; reach for it when someone else is involved (the situation from the other seat) or when nothing is moving.
+
+    Args:
+        hexagram: King Wen number, 1 to 64
+        full: include the editor's notes
+    """
+    return _turned(hexagram, "mirrored", full)
+
+
+async def get_polarity_figure(hexagram: int, full: bool = False) -> str:
+    """A hexagram's polarity: every line changed to its opposite (50 gives 3), with the book's reading of it. The complement: what the figure is not and what is missing from it; reach for it when a reading does not match how the period feels, or when nothing is moving.
+
+    Args:
+        hexagram: King Wen number, 1 to 64
+        full: include the editor's notes
+    """
+    return _turned(hexagram, "polarity", full)
+
+
 TOOLS = (get_octave_period, get_octave_condition, get_native_figure, get_octave_shi, get_palace,
+         get_mirrored_figure, get_polarity_figure,
          get_octave_point, get_octave_line, write_octave_forecast, write_octave_statement, explain_octave_statement)
 
 

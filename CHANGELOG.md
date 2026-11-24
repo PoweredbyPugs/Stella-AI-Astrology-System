@@ -1,5 +1,15 @@
 # Stella Changelog
 
+## 2026.11.23 — the ji against the container, mirrored and polarity
+
+### `octave_engine.py`, `octave_packet.py`, `octave_tools.py`
+From the owner's doc "Ji — the native figure read against its container (23 Nov 2026)", mirroring the Octave Calendar page (`src/engine.js` `ji`, `jiReading`, `mirrored`, `polarity`).
+
+- `get_native_figure`: at the day and the hour the native figure (principal number over inner number) is read against its container's ba (a day against the month's, month over year; an hour against the day's), so all six lines can move; from the month up against the period's own, as before. A ba that is a 5 is read by the figure above it. The reply gains `against` (the figure, the level whose ba it is, `container`), `read` (what is read by the count of moving lines, Zhu Xi's rule: one or two, those lines in the ba; three, both figures whole; four or five, the lines that hold still, in the native figure; six, the native figure whole; none, the ba whole; `governs`, the line that leads), `mirrored` and `polarity`; `text` is that reading. Engine: `ji`, `ji_reading`, `read_figure`; `ji_lines` follows.
+- `get_mirrored_figure` (107th) and `get_polarity_figure` (108th): a hexagram turned upside down (50 and 49) and with every line changed (50 and 3), each with the book's reading. The owner's words; never "inverse". Engine: `mirrored`, `polarity`, `hex_from_lines`, `lines_of`.
+- The packet carries `jiOf`, `jiRead`, `mirrored`, `polarity`; `sources.ji` is the text read by the rule. `octave_forecast.py`: prompt v5, statement s3, explain x2, so cached pieces are written again.
+- Pinned: natal 5.9, 23 Nov 2026 native 50 against 36, lines 1, 2, 4, 6, read at 50 lines 3 and 5; 24 Nov native 5, lines 2, 5; the nine pairings.
+
 ## 2026.11.14 — skyki_inner_hour
 
 ### `skyki.py`

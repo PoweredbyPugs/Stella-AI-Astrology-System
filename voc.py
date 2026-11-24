@@ -21,8 +21,7 @@ import swisseph as swe
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-# Ephemeris path — shared with Helios via NAS mount
-EPHE_PATH = "/mnt/baratie/baratie/sweph-service/ephemeris"
+from stella_config import SWEPH_EPHE_PATH as EPHE_PATH  # shared with Helios
 swe.set_ephe_path(EPHE_PATH)
 
 # All major planets (modern VOC technique)

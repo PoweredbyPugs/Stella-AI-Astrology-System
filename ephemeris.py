@@ -12,7 +12,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 # ── Config ──
-EPHE_PATH = "/mnt/baratie/baratie/sweph-service/ephemeris"
+from stella_config import SWEPH_EPHE_PATH as EPHE_PATH
 swe.set_ephe_path(EPHE_PATH)
 CHARTS_DIR = Path(__file__).parent / "charts"
 TZ = ZoneInfo("America/New_York")
@@ -122,6 +122,80 @@ def _all_positions(jd: float) -> list:
     return positions
 
 
+# ── Aspect crossings ──
+
+def _signed_diff(lon: float, target: float) -> float:
+    """Signed distance from target to lon, in (-180, 180]. Zero is the crossing."""
+    return (lon - target + 180.0) % 360.0 - 180.0
+
+
+def _bisect_root(f, lo: float, hi: float) -> float:
+    """Root of f on [lo, hi], given that f changes sign across the interval."""
+    f_lo = f(lo)
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        f_mid = f(mid)
+        if f_mid == 0.0:
+            return mid
+        if (f_mid < 0) == (f_lo < 0):
+            lo, f_lo = mid, f_mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+def _find_crossings(body: int, targets: list, start_jd: float, end_jd: float,
+                    step: float, first_only: bool = False) -> list:
+    """Moments in (start_jd, end_jd] when the body stands exactly on a target longitude.
+
+    Returns [(jd, target), ...] in time order. A crossing is a sign change of the signed
+    distance to the target, solved by bisection, so the body is on the point at the
+    returned moment. A step that holds a station is split there, so a body that passes
+    the point, turns and passes it again within one step yields both crossings.
+    """
+    targets = list(dict.fromkeys(targets))
+    found = []
+    a = start_jd
+    lon_a, speed_a = _get_lon_speed(a, body)
+    while a < end_jd:
+        b = min(a + step, end_jd)
+        lon_b, speed_b = _get_lon_speed(b, body)
+
+        if (speed_a < 0) != (speed_b < 0):
+            station = _bisect_root(lambda jd: _get_lon_speed(jd, body)[1], a, b)
+            lon_s = _get_lon(station, body)
+            segments = [(a, lon_a, station, lon_s), (station, lon_s, b, lon_b)]
+        else:
+            segments = [(a, lon_a, b, lon_b)]
+
+        hits = []
+        for x, lon_x, y, lon_y in segments:
+            for target in targets:
+                dx = _signed_diff(lon_x, target)
+                dy = _signed_diff(lon_y, target)
+                if dy == 0.0:
+                    hits.append((y, target))
+                # |dx - dy| >= 180 is the jump at the far side of the circle, not a crossing
+                elif dx * dy < 0 and abs(dx - dy) < 180:
+                    jd = _bisect_root(
+                        lambda t, target=target: _signed_diff(_get_lon(t, body), target), x, y)
+                    hits.append((jd, target))
+        hits.sort()
+        found.extend(hits)
+        if first_only and found:
+            return found[:1]
+
+        a, lon_a, speed_a = b, lon_b, speed_b
+    return found
+
+
+def _aspect_targets(natal_lon: float, aspect_angle: float) -> list:
+    """The longitude(s) a transiting body must reach to perfect the aspect."""
+    if aspect_angle % 180 == 0:  # conjunction and opposition have a single point
+        return [_normalize(natal_lon + aspect_angle)]
+    return [_normalize(natal_lon + aspect_angle), _normalize(natal_lon - aspect_angle)]
+
+
 # ── 1. transit_timing ──
 
 def transit_timing(name: str, transit_planet: str, natal_planet: str,
@@ -133,9 +207,6 @@ def transit_timing(name: str, transit_planet: str, natal_planet: str,
     aspect_angle = ASPECTS[aspect]
 
     now_jd = _dt_to_jd(datetime.now(TZ))
-    # Target longitude(s) the transit planet needs to hit
-    target1 = _normalize(natal_lon + aspect_angle)
-    target2 = _normalize(natal_lon - aspect_angle) if aspect_angle != 0 else None
 
     # Scan forward — duration depends on planet speed
     max_days = {"Moon": 30, "Sun": 370, "Mercury": 370, "Venus": 370, "Mars": 730,
@@ -144,58 +215,19 @@ def transit_timing(name: str, transit_planet: str, natal_planet: str,
     step = 1.0  # day
     if transit_planet == "Moon":
         step = 1.0 / 24  # hourly for Moon
-    
-    # Find next exact aspect via scanning for orb minimum
-    best_jd = None
-    best_orb = 999.0
-    scan_jd = now_jd
 
-    # First, find a window where we're close
-    for _ in range(int(scan_days / step)):
-        t_lon = _get_lon(scan_jd, t_id)
-        sep = _angular_sep(t_lon, natal_lon)
-        current_orb = abs(sep - aspect_angle)
-        if current_orb < orb + 2:
-            # Found a neighborhood, now refine
-            # Scan at finer resolution
-            fine_start = scan_jd - step * 2
-            fine_step = step / 48
-            min_orb = 999.0
-            min_jd = scan_jd
-            for i in range(int(step * 4 / fine_step)):
-                fj = fine_start + i * fine_step
-                tl = _get_lon(fj, t_id)
-                s = _angular_sep(tl, natal_lon)
-                o = abs(s - aspect_angle)
-                if o < min_orb:
-                    min_orb = o
-                    min_jd = fj
-            # Binary refine
-            lo, hi = min_jd - fine_step, min_jd + fine_step
-            for _ in range(40):
-                m1 = lo + (hi - lo) / 3
-                m2 = lo + 2 * (hi - lo) / 3
-                o1 = abs(_angular_sep(_get_lon(m1, t_id), natal_lon) - aspect_angle)
-                o2 = abs(_angular_sep(_get_lon(m2, t_id), natal_lon) - aspect_angle)
-                if o1 < o2:
-                    hi = m2
-                else:
-                    lo = m1
-            exact_jd = (lo + hi) / 2
-            exact_orb = abs(_angular_sep(_get_lon(exact_jd, t_id), natal_lon) - aspect_angle)
-            
-            if exact_orb < 0.5 and exact_jd >= now_jd:  # valid perfection
-                best_jd = exact_jd
-                best_orb = exact_orb
-                break
-        scan_jd += step
-
-    if best_jd is None:
+    # The next perfection is the next moment the planet stands on an aspect point.
+    crossings = _find_crossings(t_id, _aspect_targets(natal_lon, aspect_angle),
+                                now_jd, now_jd + scan_days, step, first_only=True)
+    if not crossings:
         return {"error": f"No {transit_planet} {aspect} natal {natal_planet} found within {scan_days} days"}
+
+    best_jd = crossings[0][0]
+    best_orb = abs(_angular_sep(_get_lon(best_jd, t_id), natal_lon) - aspect_angle)
 
     # Find enter/leave orb by scanning backward/forward from exact
     search_step = step / 24
-    
+
     # Enter orb (scan backward)
     enter_jd = best_jd
     while True:
@@ -203,7 +235,7 @@ def transit_timing(name: str, transit_planet: str, natal_planet: str,
         o = abs(_angular_sep(_get_lon(enter_jd, t_id), natal_lon) - aspect_angle)
         if o > orb:
             break
-    
+
     # Leave orb (scan forward)
     leave_jd = best_jd
     while True:
@@ -248,6 +280,8 @@ def search_next_transit(name: str, transit_planet: str = None,
             continue
         step = 0.5 if tp in ("Moon",) else 1.0 if tp in ("Sun", "Mercury", "Venus", "Mars") else 2.0
 
+        # One pass per transiting planet: every aspect point it could cross, by longitude.
+        points = {}
         for np_name in n_planets:
             try:
                 n_lon = _natal_longitude(chart, np_name)
@@ -255,45 +289,20 @@ def search_next_transit(name: str, transit_planet: str = None,
                 continue
             if tp == np_name:
                 continue  # skip self-transits for same planet
-
             for asp_name, asp_angle in aspects_to_check.items():
-                # Scan for orb minima
-                prev_orb = None
-                was_shrinking = False
-                jd = now_jd
+                for target in _aspect_targets(n_lon, asp_angle):
+                    points.setdefault(target, []).append((np_name, asp_name, n_lon, asp_angle))
 
-                while jd < end_jd:
-                    t_lon = _get_lon(jd, t_id)
-                    sep = _angular_sep(t_lon, n_lon)
-                    orb_val = abs(sep - asp_angle)
-
-                    if prev_orb is not None:
-                        now_shrinking = orb_val < prev_orb
-                        if was_shrinking and not now_shrinking and prev_orb < 1.5:
-                            # Refine with ternary search
-                            lo, hi = jd - step, jd
-                            for _ in range(35):
-                                m1 = lo + (hi - lo) / 3
-                                m2 = lo + 2 * (hi - lo) / 3
-                                o1 = abs(_angular_sep(_get_lon(m1, t_id), n_lon) - asp_angle)
-                                o2 = abs(_angular_sep(_get_lon(m2, t_id), n_lon) - asp_angle)
-                                if o1 < o2:
-                                    hi = m2
-                                else:
-                                    lo = m1
-                            exact_jd = (lo + hi) / 2
-                            exact_orb = abs(_angular_sep(_get_lon(exact_jd, t_id), n_lon) - asp_angle)
-                            if exact_orb < 0.5:
-                                results.append({
-                                    "transit_planet": tp,
-                                    "natal_planet": np_name,
-                                    "aspect": asp_name,
-                                    "exact_date": _jd_to_local(exact_jd),
-                                    "orb": round(exact_orb, 4),
-                                })
-                        was_shrinking = now_shrinking
-                    prev_orb = orb_val
-                    jd += step
+        for exact_jd, target in _find_crossings(t_id, list(points), now_jd, end_jd, step):
+            t_lon = _get_lon(exact_jd, t_id)
+            for np_name, asp_name, n_lon, asp_angle in points[target]:
+                results.append({
+                    "transit_planet": tp,
+                    "natal_planet": np_name,
+                    "aspect": asp_name,
+                    "exact_date": _jd_to_local(exact_jd),
+                    "orb": round(abs(_angular_sep(t_lon, n_lon) - asp_angle), 4),
+                })
 
     results.sort(key=lambda r: r["exact_date"])
     return results

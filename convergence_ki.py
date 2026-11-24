@@ -26,7 +26,7 @@ from ki_calendar import ki_month_of, ki_year_of, ki_year_span, lichun_jd as _lic
 from ki_solar import day_ki_at, degrees_past_lichun, ki_year_at, parse_target, solar_stack
 
 # ── Config ──
-EPHE_PATH = "/mnt/baratie/baratie/sweph-service/ephemeris"
+from stella_config import SWEPH_EPHE_PATH as EPHE_PATH
 swe.set_ephe_path(EPHE_PATH)
 TZ = ZoneInfo("America/New_York")
 

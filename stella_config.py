@@ -50,6 +50,29 @@ def _resolve_chroma_dir() -> Path:
 
 
 CHROMA_DIR = _resolve_chroma_dir()
+
+
+def _resolve_ephe_path() -> str:
+    """Directory holding the Swiss Ephemeris data files (sepl_*.se1, semo_*.se1).
+
+    pyswisseph does not fail on a missing directory: it silently falls back to the
+    built-in Moshier ephemeris. So the path is resolved here, once, for every module.
+    """
+    env_value = os.environ.get("SWEPH_EPHE_PATH")
+    if env_value:
+        return str(Path(env_value).expanduser())
+
+    candidates = [
+        Path("/mnt/baratie/baratie/sweph-service/ephemeris"),  # baratie's files, where mounted
+        Path.home() / "services" / "helios" / "ephemeris",  # the local Helios checkout's copy
+    ]
+    for candidate in candidates:
+        if (candidate / "sepl_18.se1").exists():
+            return str(candidate)
+    return str(candidates[0])
+
+
+SWEPH_EPHE_PATH = _resolve_ephe_path()
 SWEPH_API_BASE = os.environ.get("SWEPH_API_BASE", "http://baratie:3000")
 NEO4J_URI = os.environ.get("NEO4J_URI", "bolt://localhost:7687")
 NEO4J_USER = os.environ.get("NEO4J_USER", "neo4j")

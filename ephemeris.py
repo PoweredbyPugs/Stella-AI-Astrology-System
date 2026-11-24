@@ -12,7 +12,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 # ── Config ──
-EPHE_PATH = "/mnt/baratie/baratie/sweph-service/ephemeris"
+from stella_config import SWEPH_EPHE_PATH as EPHE_PATH
 swe.set_ephe_path(EPHE_PATH)
 CHARTS_DIR = Path(__file__).parent / "charts"
 TZ = ZoneInfo("America/New_York")

@@ -27,7 +27,7 @@ import httpx
 from openai import OpenAI
 from mcp.server.fastmcp import FastMCP
 
-from stella_config import NEO4J_URI, STELLA_DIR, SWEPH_API_BASE, open_neo4j_driver
+from stella_config import NEO4J_URI, STELLA_DIR, SWEPH_API_BASE, SWEPH_EPHE_PATH, open_neo4j_driver
 
 # ── Config ──
 TRUST_LABELS = {1: "PRIMARY", 2: "BRIDGE", 3: "REFERENCE", 4: "PERIPHERAL"}
@@ -6235,7 +6235,7 @@ async def get_moon_tao(
         Daily TTC reading based on Moon's nakshatra position.
     """
     import swisseph as swe
-    swe.set_ephe_path("/mnt/baratie/baratie/sweph-service/ephemeris")
+    swe.set_ephe_path(SWEPH_EPHE_PATH)
 
     ttc = _load_ttc()
     if not ttc:

@@ -6492,7 +6492,7 @@ register_sky(mcp)
 from skyki import register_skyki  # noqa: E402
 register_skyki(mcp)
 # Ten Octave tools: seven deterministic (period, condition, native figure, shi, palace, point, line) and three that write (forecast, statement, explain) (octave_tools.py)
-from octave_tools import register_octave_tools, get_octave_period, get_octave_condition, get_native_figure, get_octave_shi, get_palace, get_octave_point, get_octave_line, write_octave_forecast, write_octave_statement, explain_octave_statement  # noqa: E402,F401
+from octave_tools import register_octave_tools, get_octave_period, get_octave_condition, get_native_figure, get_octave_shi, get_palace, get_mirrored_figure, get_polarity_figure, get_octave_point, get_octave_line, write_octave_forecast, write_octave_statement, explain_octave_statement  # noqa: E402,F401
 register_octave_tools(mcp)
 
 

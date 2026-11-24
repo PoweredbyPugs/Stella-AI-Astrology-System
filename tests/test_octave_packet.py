@@ -19,7 +19,8 @@ def test_packet_month_9_nov_2026_natal_1986():
     assert pk["point"]["question"] == L.brief(pk["number"])["q"]
     assert pk["condition"]["native"] == "Earth"             # 1986 → 5, Earth
     assert pk["flow"]["containerLevel"] == "year"
-    assert pk["sources"]["ji"]["label"].startswith("what the person meets: 36 at line 2")
+    assert pk["sources"]["ji"]["label"].startswith("what the person meets: 36 ") and pk["sources"]["ji"]["label"].endswith(", line 2")
+    assert pk["jiOf"]["container"] is False and pk["jiRead"]["count"] == 1
     assert "## Line 2" in pk["sources"]["ji"]["short"]
     assert pk["sources"]["shi"]["full"].endswith(P.book_text(pk["shi"]["ba"]["n"], [], False))
     assert pk["span"]["start"] < pk["span"]["end"]

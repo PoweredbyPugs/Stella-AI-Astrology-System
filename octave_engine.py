@@ -243,12 +243,108 @@ def native_figure(p: Period, natal_month: int) -> Optional[Figure]:
     return hex_of(up.source, lo.source)
 
 
-def ji_lines(p: Period, natal_month: int) -> list[int]:
-    """The lines where the field (the period's figure) and the native figure differ."""
+def read_figure(stack: dict[str, int], level: str) -> Optional[tuple]:
+    """The figure a level is read by: its own, the level over its container; a 5 has none of its own and
+    reads the figure of the nearest level above that is not 5. ``(figure, level it is taken from)`` or None."""
+    src = resolve(stack, level).inherited if stack[level] == 5 else level
+    if src is None or upper(src) is None:
+        return None
+    f = figure(stack, src)
+    return (f, src) if f is not None else None
+
+
+JI_CONTAINER = ("day", "hour")
+
+
+def ji(p: Period, natal_month: int) -> Optional[dict]:
+    """The ji (23 Nov 2026): where the native figure differs from the ba it is read against. At the day and
+    the hour that is the container's ba, the broader frame (a day against the month's ba, month over year; an
+    hour against the day's, day over month), principal numbers, so all six lines can move. From the month up
+    it is the period's own ba, where only lines 1 to 3 can. A ba that is a 5 is read by the figure above it.
+
+    ``{native, against, of (the level whose ba it is), from (the level that figure is taken from), container,
+    lines}`` with the lines read against → native; None for a Global period or when a side has no figure."""
     nat = native_figure(p, natal_month)
-    if p.fig is None or nat is None:
-        return []
-    return moving(p.fig.lines, nat.lines)
+    if nat is None:
+        return None
+    container = p.level in JI_CONTAINER
+    of = upper(p.level) if container else p.level
+    r = read_figure(p.pstack, of)
+    if r is None:
+        return None
+    against, src = r
+    return {"native": nat, "against": against, "of": of, "from": src, "container": container,
+            "lines": moving(against.lines, nat.lines)}
+
+
+def ji_reading(j: Optional[dict]) -> Optional[dict]:
+    """What is read at the ji, by how many lines move (Zhu Xi's rule, adopted 23 Nov 2026); the movement runs
+    from the ba to the native figure. 0: the ba whole. 1 or 2: those lines in the ba, the upper leading.
+    3: both figures whole. 4 or 5: the lines that hold still, in the native figure, the lower leading.
+    6: the native figure whole. Never more than two line texts.
+
+    ``{count, moving, still, parts: [{which: 'against' | 'native', fig, lines, whole}], governs}``."""
+    if j is None:
+        return None
+    mv = list(j["lines"])
+    still = [n for n in range(1, 7) if n not in mv]
+    c = len(mv)
+
+    def whole(which):
+        return {"which": which, "fig": j[which], "lines": [], "whole": True}
+
+    def at(which, lines):
+        return {"which": which, "fig": j[which], "lines": lines, "whole": False}
+
+    if c == 0:
+        parts = [whole("against")]
+    elif c <= 2:
+        parts = [at("against", mv)]
+    elif c == 3:
+        parts = [whole("against"), whole("native")]
+    elif c <= 5:
+        parts = [at("native", still)]
+    else:
+        parts = [whole("native")]
+    return {"count": c, "moving": mv, "still": still, "parts": parts,
+            "governs": mv[1] if c == 2 else still[0] if c == 4 else None}
+
+
+def ji_lines(p: Period, natal_month: int) -> list[int]:
+    """The lines where the native figure differs from the ba it is read against (see ``ji``)."""
+    j = ji(p, natal_month)
+    return j["lines"] if j else []
+
+
+# ── Mirrored and polarity: one figure read without changing lines (23 Nov 2026) ──
+
+_KI_BY_LINES = {tuple(v): k for k, v in TRIGRAM_LINES.items()}
+
+
+def hex_from_lines(lines) -> Figure:
+    """The figure of six lines, bottom to top."""
+    lines = tuple(lines)
+    return hex_of(_KI_BY_LINES[lines[3:]], _KI_BY_LINES[lines[:3]])
+
+
+def lines_of(n: int) -> tuple:
+    """The six lines of King Wen hexagram ``n``, bottom to top."""
+    for up in _KI_BY_LINES.values():
+        for lo in _KI_BY_LINES.values():
+            f = hex_of(up, lo)
+            if f.n == n:
+                return f.lines
+    raise ValueError(f"no hexagram {n}")
+
+
+def mirrored(f: Figure) -> Figure:
+    """The figure turned upside down (50 and 49)."""
+    return hex_from_lines(tuple(reversed(f.lines)))
+
+
+def polarity(f: Figure) -> Figure:
+    """Every line changed to its opposite (50 and 3)."""
+    return hex_from_lines(tuple(0 if x else 1 for x in f.lines))
 
 
 def shi(p: Period) -> dict:

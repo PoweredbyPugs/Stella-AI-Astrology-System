@@ -24,9 +24,9 @@ import octave_ledger
 import octave_models as M
 from octave_packet import packet
 
-PROMPT_VERSION = 4      # bump when the prompts change, so cached paragraphs are written again
-STATEMENT_VERSION = 2
-EXPLAIN_VERSION = 1
+PROMPT_VERSION = 5      # bump when the prompts change, so cached paragraphs are written again
+STATEMENT_VERSION = 3   # 3 (23 Nov 2026): the ji against the container, read by the count of moving lines
+EXPLAIN_VERSION = 2
 
 
 # ---------------------------------------------------------------- small helpers (the page's)
@@ -115,8 +115,11 @@ def read_state(pk):
         f"Period: {pk['level']} {_day(pk['span']['start'])} to {_day(pk['span']['end'])}, point {pk['number']} {pk['point']['name']}: \"{pk['point']['question']}\"",
         (f"The period's figure (ba): {ba['n']} {ba['name']}{' (' + ba['gnostic'] + ')' if ba.get('gnostic') else ''}."
          if ba else "The period has no figure of its own."),
-        (f"The person's native figure: {nat['n']} {nat['name']}. The ji (where native and period differ): "
-         f"{'line ' + ', '.join(map(str, pk['ji'])) if pk['ji'] else 'none'}." if nat else ""),
+        (f"The person's native figure: {nat['n']} {nat['name']}. The ji (where the native figure differs from "
+         f"{pk['jiOf']['whose'] + ', ' + str(pk['jiOf']['n']) + ' ' + pk['jiOf']['name'] if pk.get('jiOf') else 'the period'}): "
+         f"{'line ' + ', '.join(map(str, pk['ji'])) if pk['ji'] else 'none'}"
+         f"{'; read at ' + pk['jiRead']['text'] + (', line ' + str(pk['jiRead']['governs']) + ' leading' if pk['jiRead']['governs'] else '') if pk.get('jiRead') else ''}."
+         if nat else ""),
         f"The shi (what changes into the next period, {str(shi['ba']['n']) + ' ' + shi['ba']['name'] if shi['ba'] else 'no figure'}): "
         f"{'line ' + ', '.join(map(str, shi['lines'])) if shi['lines'] else 'none'}.",
         *[f"\n[{k}] {pk['sources'][k]['label']}:\n{clip(pk['sources'][k]['short'], 1100) or ''}"

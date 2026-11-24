@@ -50,6 +50,15 @@ def test_get_palace_month_8():
 def test_native_figure_and_shi():
     n = json.loads(run(stella_server.get_native_figure(natal="1986-05-01", level="month", datetime="2026-11-09T12:00")))
     assert n["ba"]["n"] == 36 and n["ji"] == [2] and n["native"] and n["text"]
+    d = json.loads(run(stella_server.get_native_figure(natal="1986-05-01", level="day", datetime="2026-11-23T12:00")))
+    assert d["native"]["n"] == 50 and d["against"]["n"] == 36 and d["against"]["level"] == "month" and d["ji"] == [1, 2, 4, 6]
+    assert d["read"]["parts"] == [{"which": "native", "n": 50, "name": d["native"]["name"], "lines": [3, 5], "whole": False}]
+    assert d["read"]["governs"] == 3 and d["text"].startswith("## Line 3") and "## Line 5" in d["text"]
+    assert d["mirrored"]["n"] == 49 and d["polarity"]["n"] == 3
+    mi = json.loads(run(stella_server.get_mirrored_figure(hexagram=50)))
+    po = json.loads(run(stella_server.get_polarity_figure(hexagram=50)))
+    assert mi["mirrored"]["n"] == 49 and po["polarity"]["n"] == 3 and mi["text"] and po["text"] and mi["same"] is False
+    assert "error" in json.loads(run(stella_server.get_mirrored_figure(hexagram=65)))
     s = json.loads(run(stella_server.get_octave_shi(level="month", datetime="2026-11-09T12:00", natal="1986-05-01")))
     assert s["ba"]["n"] == 36 and "to" in s["shi"] and "next" in s
 

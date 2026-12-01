@@ -107,7 +107,8 @@ The full catalog with per-tool descriptions lives in [TOOLS.md](TOOLS.md).
 | **Ki Changes** | 7 | "Mercury's reading" — Ki transitions rendered as I Ching hexagrams with changing lines and Wu Xing phase analysis, at every level from the hour to the 12-year great year, with the Ki Age and great age above |
 | **Midpoints & Cosmobiology** | 4 | Ebertin 90° dial: natal midpoint pictures, COSI interpretations, midpoint transits, solar arc directions |
 | **Chart Reading** | 1 | `chart_reading` — the three-axis generator (see below) |
-| **Knowledge Graph** | 4 | Semantic search and multi-layer placement interpretation over Neo4j |
+| **Hexagram Wheel** | 5 | Any longitude, a moment's sky or a stored chart read as hexagram and line on the 64-hexagram wheel Gene Keys shares with Human Design (hexagram 41 at 2° Aquarius, pin adjustable), with the prenatal point and Rudd's eleven spheres; when each body enters a hexagram or line, with the Moon's phases; and the reading itself, Rudd's Gene Key beside the Gnostic Book of Changes |
+| **Knowledge Graph** | 5 | Semantic search and multi-layer placement interpretation over Neo4j |
 | **Graph Traversal** | 14 | Depositor chains, receptions, aspect networks, rulership webs, synastry comparison, raw Cypher, narrative synthesis scaffolds |
 | **Chart Storage** | 4 | Local chart persistence in `charts/` (with Helios fallback) |
 | **Emergent Triad** | 5 | `discover` / `reflect` / `recall` / `validate` / `chart_memory_stats` |
@@ -293,7 +294,11 @@ Built by `build_graph.py` and the `graph/` ingestion scripts into Neo4j
 `knowledge_search` is hybrid: a local embedding model (Ollama,
 `qwen3-embedding:4b`) finds passages by meaning, Lucene full-text finds exact
 names, and the two rankings are fused. If Ollama is down it falls back to
-full-text alone. Chunks are rebuilt and re-embedded with
+full-text alone. A result shows the first 800 characters of its passage and
+its id; `full=true` returns passages whole, and `knowledge_passage` reads one
+by id and on into the chunks after it. `hexagram` (1-64) keeps a search
+inside one chapter of Rudd's Gene Keys or the Gnostic Book of Changes, and
+`section` matches heading words. Chunks are rebuilt and re-embedded with
 `python -m graph.rebuild_knowledge` (backup, cleanup, reingest, resplit, tag,
 frontmatter, embed, index, stats); `graph/textprep.py` holds the EPUB/PDF
 extraction and chunking.

@@ -138,3 +138,61 @@ def test_ki_query_searches_both_ki_books_and_interleaves():
     assert [r["tradition"] for r in rows] == ["9star_ki", "iching", "9star_ki", "iching"]
     ft_queries = [p["ftq"] for p in calls if "ftq" in p]
     assert any("One" in q for q in ft_queries) and any("29" in q for q in ft_queries)
+
+
+# ── hexagram and section filters, whole passages ─────────────────────────────
+
+from graph.hybrid_search import passage
+
+
+def test_hexagram_filter_reads_both_books_labels():
+    preds, params = build_filters(hexagram="33", section=" Shadow ")
+    joined = " ".join(preds)
+    assert "i.gene_keys" in joined and "i.hexagrams" in joined and "i.section" in joined
+    assert params == {"f_hexagram": 33, "f_section": "shadow"}
+
+
+def test_hexagram_outside_the_sixty_four_is_refused():
+    import pytest
+    for bad in (0, 65, "the creative"):
+        with pytest.raises(ValueError):
+            build_filters(hexagram=bad)
+
+
+def test_hexagram_filter_narrows_both_retrievers():
+    run = FakeRunner(fulltext=["ft1"], vector=["v1"])
+    search(run, "repressive nature", hexagram=33, top=2, embed=lambda q: [0.0])
+    retrievers = [(c, p) for c, p in run.calls if "fulltext.queryNodes" in c or "vector.similarity.cosine" in c]
+    assert len(retrievers) == 2
+    assert all("$f_hexagram" in c and p["f_hexagram"] == 33 for c, p in retrievers)
+
+
+class PassageRunner:
+    """Five chunks of one book, in order, plus one chunk with no position."""
+
+    def __init__(self):
+        self.rows = [{"chunk_id": f"gk_{n:04d}", "text": f"part {n}", "author": "Rudd", "title": "Gene Keys",
+                      "section": "Gene Key 33 › Shadow", "chunk_index": n} for n in range(5)]
+        self.rows.append({"chunk_id": "loose", "text": "alone", "author": "A", "title": "Old", "section": None,
+                          "chunk_index": None})
+
+    def __call__(self, cypher, **params):
+        if "$lo" in cypher:
+            return [r for r in self.rows if r["title"] == params["title"] and r["chunk_index"] is not None
+                    and params["lo"] <= r["chunk_index"] <= params["hi"]]
+        return [r for r in self.rows if r["chunk_id"] == params["cid"]]
+
+
+def test_passage_returns_one_chunk_whole():
+    rows = passage(PassageRunner(), "gk_0002")
+    assert [r["chunk_id"] for r in rows] == ["gk_0002"] and rows[0]["text"] == "part 2"
+
+
+def test_passage_reads_on_into_the_chunks_around_it():
+    rows = passage(PassageRunner(), "gk_0002", before=1, after=2)
+    assert [r["chunk_id"] for r in rows] == ["gk_0001", "gk_0002", "gk_0003", "gk_0004"]
+
+
+def test_passage_without_a_position_comes_back_alone_and_unknown_is_empty():
+    assert [r["chunk_id"] for r in passage(PassageRunner(), "loose", after=3)] == ["loose"]
+    assert passage(PassageRunner(), "nope") == []

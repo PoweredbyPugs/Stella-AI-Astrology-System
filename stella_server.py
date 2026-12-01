@@ -903,6 +903,13 @@ async def get_transit_summary(name: str) -> str:
     return json.dumps(data, indent=2)
 
 
+_DIGNITY_PLANETS = {n.lower(): n for n in (
+    "Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto")}
+_DIGNITY_SIGNS = {n.lower(): n for n in (
+    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio",
+    "Sagittarius", "Capricorn", "Aquarius", "Pisces")}
+
+
 @mcp.tool()
 async def get_dignity_score(
     planet: str,
@@ -916,13 +923,25 @@ async def get_dignity_score(
     Returns all 5 dignities plus debilities.
 
     Args:
-        planet: Planet name (e.g. 'mars', 'venus')
-        sign: Zodiac sign (if not using longitude)
+        planet: Planet name, any case (e.g. 'mars', 'Venus'). Sun to Pluto.
+        sign: Zodiac sign, any case (if not using longitude)
         degree: Degree 0-30 within sign
         longitude: Ecliptic longitude 0-360 (alternative to sign+degree)
         isDaySect: Is this a day chart?
     """
-    parts = [f"planet={planet}"]
+    # The dignity service matches names exactly ('Mars', 'Scorpio'); anything else it
+    # scores as zero without complaint, so settle the names here.
+    planet_name = _DIGNITY_PLANETS.get(planet.strip().lower())
+    if planet_name is None:
+        return json.dumps({"error": f"Unknown planet {planet!r}. Use one of: "
+                                    f"{', '.join(_DIGNITY_PLANETS.values())}."})
+    if sign is not None and longitude is None:
+        sign_name = _DIGNITY_SIGNS.get(sign.strip().lower())
+        if sign_name is None:
+            return json.dumps({"error": f"Unknown sign {sign!r}. Use one of: "
+                                        f"{', '.join(_DIGNITY_SIGNS.values())}."})
+        sign = sign_name
+    parts = [f"planet={planet_name}"]
     if longitude is not None:
         parts.append(f"longitude={longitude}")
     else:
@@ -1381,6 +1400,8 @@ def _knowledge_query_neo4j(
     tradition: Optional[str] = None,
     author: Optional[str] = None,
     top: int = 5,
+    hexagram: Optional[int] = None,
+    section: Optional[str] = None,
 ) -> list[dict]:
     """Internal: hybrid (full-text + vector) search over Interpretation nodes.
 
@@ -1391,8 +1412,19 @@ def _knowledge_query_neo4j(
     return hybrid_search(
         neo4j_query, query or "", top=top, layer=layer, trust_tier=trust_tier,
         planet=planet, sign=sign, house=house, aspect=aspect, technique=technique,
-        tradition=tradition, author=author,
+        tradition=tradition, author=author, hexagram=hexagram, section=section,
     )
+
+
+def _knowledge_passage(chunk_id: str, before: int = 0, after: int = 0) -> list[dict]:
+    """Internal: one chunk whole, with its neighbours in the same book."""
+    from graph.hybrid_search import passage
+
+    return passage(neo4j_query, chunk_id, before=before, after=after)
+
+
+# A search result shows this much of a passage unless `full` is asked for.
+KNOWLEDGE_PREVIEW_CHARS = 800
 
 
 @mcp.tool()
@@ -1408,6 +1440,9 @@ def knowledge_search(
     tradition: Optional[str] = None,
     author: Optional[str] = None,
     top: int = 5,
+    hexagram: Optional[int] = None,
+    section: Optional[str] = None,
+    full: bool = False,
 ) -> str:
     """Search the astrology knowledge graph (Neo4j) by meaning and by keyword.
 
@@ -1428,12 +1463,24 @@ def knowledge_search(
     - tradition: hellenistic, modern, evolutionary, archetypal, jungian, iching, stoic
     - author: filter by author name
     - top: number of results (default 5)
+    - hexagram: 1-64. Keeps the search inside that hexagram's chapter in Rudd's
+      Gene Keys and The Gnostic Book of Changes, so a phrase every chapter
+      shares ("repressive nature") comes back for the one asked about.
+    - section: words from a chapter or section heading, any case
+      (e.g. "Shadow", "Sphere Of Your Evolution")
+
+    A result shows the first 800 characters of its passage and says so when
+    there is more. Pass full=true for whole passages, or take the id in
+    brackets to knowledge_passage, which can also read on into the next chunk.
     """
-    results = _knowledge_query_neo4j(
-        query=query, layer=layer, trust_tier=trust_tier, planet=planet,
-        sign=sign, house=house, aspect=aspect, technique=technique,
-        tradition=tradition, author=author, top=top,
-    )
+    try:
+        results = _knowledge_query_neo4j(
+            query=query, layer=layer, trust_tier=trust_tier, planet=planet,
+            sign=sign, house=house, aspect=aspect, technique=technique,
+            tradition=tradition, author=author, top=top, hexagram=hexagram, section=section,
+        )
+    except ValueError as exc:
+        return str(exc)
 
     if not results:
         return "No results found."
@@ -1451,9 +1498,15 @@ def knowledge_search(
         if r.get("match"):
             header += f"  ({r['match']})"
 
+        if r.get("chunk_id"):
+            header += f"  [{r['chunk_id']}]"
+
         tags = r.get("tags") or ""
-        text = r.get("text", "")
-        text = text[:800] + "..." if len(text) > 800 else text
+        text = r.get("text") or ""
+        if not full and len(text) > KNOWLEDGE_PREVIEW_CHARS:
+            more = (f'knowledge_passage("{r["chunk_id"]}")' if r.get("chunk_id") else "full=true")
+            text = (f"{text[:KNOWLEDGE_PREVIEW_CHARS]}...\n"
+                    f"[first {KNOWLEDGE_PREVIEW_CHARS} of {len(text)} characters; the rest: {more}]")
 
         output_parts.append(header)
         if tags:
@@ -1476,16 +1529,22 @@ def knowledge_search_json(
     tradition: Optional[str] = None,
     author: Optional[str] = None,
     top: int = 5,
+    hexagram: Optional[int] = None,
+    section: Optional[str] = None,
 ) -> str:
     """Search the knowledge graph and return structured JSON results.
 
     Same parameters as knowledge_search(). Uses Neo4j graph queries.
+    Each result carries its passage whole.
     """
-    results = _knowledge_query_neo4j(
-        query=query, layer=layer, trust_tier=trust_tier, planet=planet,
-        sign=sign, house=house, technique=technique,
-        tradition=tradition, author=author, top=top,
-    )
+    try:
+        results = _knowledge_query_neo4j(
+            query=query, layer=layer, trust_tier=trust_tier, planet=planet,
+            sign=sign, house=house, technique=technique,
+            tradition=tradition, author=author, top=top, hexagram=hexagram, section=section,
+        )
+    except ValueError as exc:
+        return json.dumps({"error": str(exc)})
 
     output = []
     for r in results:
@@ -1505,6 +1564,38 @@ def knowledge_search_json(
         })
 
     return json.dumps(output, indent=2)
+
+
+@mcp.tool()
+def knowledge_passage(chunk_id: str, before: int = 0, after: int = 0) -> str:
+    """Read one passage of the knowledge graph whole, by the id a search result gives.
+
+    knowledge_search shows the start of each passage with its id in brackets.
+    Books are cut into chunks at ingest, so a passage often runs on into the
+    next chunk: `after` (and `before`) add that many neighbouring chunks of
+    the same book, in reading order.
+
+    Args:
+        chunk_id: The id in brackets on a knowledge_search result (chunk_id in knowledge_search_json)
+        before: Chunks to include before it (default 0)
+        after: Chunks to include after it (default 0)
+    """
+    rows = _knowledge_passage(chunk_id, before, after)
+    if not rows:
+        return f'No passage with id "{chunk_id}".'
+
+    first = rows[0]
+    parts = [f"{first.get('author') or '?'}: {first.get('title') or '?'}"]
+    last_section = None
+    for r in rows:
+        label = f"[{r.get('chunk_id')}]"
+        if r.get("section") and r["section"] != last_section:
+            label += f" {r['section']}"
+            last_section = r["section"]
+        parts.append(f"\n{label}\n{r.get('text') or ''}")
+    if (before or after) and len(rows) == 1 and first.get("chunk_index") is None:
+        parts.append("\n[This book was ingested without chunk positions, so its neighbours cannot be read from here.]")
+    return "\n".join(parts)
 
 
 @mcp.tool()
@@ -4200,17 +4291,19 @@ async def get_solar_arcs(
     name: str,
     orb: float = 1.0,
     top: int = 10,
+    target_date: Optional[str] = None,
 ) -> str:
-    """Calculate solar arc directions hitting natal midpoints.
+    """Calculate solar arc directions hitting natal midpoints, for today or any date.
 
-    Solar arcs move ~0.9856°/year. Each natal planet is advanced by
-    the solar arc to find activations against natal midpoints.
-    Primary cosmobiological timing method.
+    The solar arc is the secondary-progressed Sun less the natal Sun (about
+    1° a year). Each natal planet is advanced by that arc to find activations
+    against natal midpoints. Primary cosmobiological timing method.
 
     Args:
         name: Stored chart name
         orb: Maximum orb on 90° dial (default 1.0°)
         top: Maximum results (default 10)
+        target_date: Date to direct to, YYYY-MM-DD, past or future (default: today)
     """
     chart_path = STELLA_DIR / "charts" / f"{name.lower()}.json"
     if not chart_path.exists():
@@ -4220,21 +4313,16 @@ async def get_solar_arcs(
 
     natal_positions = _extract_positions_from_chart(chart_data)
 
-    # Get birth date for solar arc calculation
-    birth_date = (
-        chart_data.get("birthDate")
-        or chart_data.get("date")
-        or chart_data.get("birthData", {}).get("date", "")
-    )
-    if not birth_date:
-        return "Chart has no birth date — cannot calculate solar arcs."
-
-    # Calculate solar arc
-    parts = birth_date.split("-")
-    birth_dt = datetime(int(parts[0]), int(parts[1]), int(parts[2]), tzinfo=timezone.utc)
-    now = datetime.now(timezone.utc)
-    age_years = (now - birth_dt).days / 365.25
-    solar_arc = age_years * 0.9856  # ~1° per year
+    if target_date:
+        try:
+            datetime.strptime(target_date, "%Y-%m-%d")
+        except ValueError:
+            return f"target_date must be YYYY-MM-DD, got '{target_date}'."
+    try:
+        arc = eph.solar_arc(name.lower(), target_date)
+    except (KeyError, ValueError) as ex:
+        return f"Cannot calculate solar arcs for '{name}': {ex}"
+    age_years, solar_arc, on_date = arc["age_years"], arc["solar_arc"], arc["target_date"]
 
     # Create solar arc directed positions
     sa_positions = {}
@@ -4245,7 +4333,8 @@ async def get_solar_arcs(
     activations = find_transit_midpoint_activations(natal_positions, sa_positions, orb=orb)
 
     output = [f"# Solar Arc Directions — {name.title()}\n"]
-    output.append(f"*Age: {age_years:.1f} years | Solar arc: {solar_arc:.2f}°*\n")
+    output.append(f"*Date: {on_date} | Age: {age_years:.1f} years | Solar arc: {solar_arc:.2f}° "
+                  f"(progressed Sun less natal Sun)*\n")
     output.append(f"Found **{len(activations)}** activations (orb ≤ {orb}°).\n")
 
     shown = 0
@@ -6491,6 +6580,9 @@ register_sky(mcp)
 # One Ki double-hour in one call for the hour reading (skyki.py)
 from skyki import register_skyki  # noqa: E402
 register_skyki(mcp)
+
+from wheel import register_wheel  # noqa: E402
+register_wheel(mcp, neo4j_query)
 # Ten Octave tools: seven deterministic (period, condition, native figure, shi, palace, point, line) and three that write (forecast, statement, explain) (octave_tools.py)
 from octave_tools import register_octave_tools, get_octave_period, get_octave_condition, get_native_figure, get_octave_shi, get_palace, get_mirrored_figure, get_polarity_figure, get_octave_point, get_octave_line, write_octave_forecast, write_octave_statement, explain_octave_statement  # noqa: E402,F401
 register_octave_tools(mcp)

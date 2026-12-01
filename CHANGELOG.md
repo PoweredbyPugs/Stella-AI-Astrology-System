@@ -1,5 +1,36 @@
 # Stella Changelog
 
+## 2026.11.30 — dignity names in any case; solar arcs at any date
+
+- `get_dignity_score`: the dignity service matches planet and sign names exactly, and scored anything else as zero without an error, so `mars` in Scorpio came back with no domicile. Names are now settled to `Mars` / `Scorpio` before the call, and a name that is not a planet (Sun to Pluto) or a sign is refused with the list of valid names.
+- `get_solar_arcs`: new `target_date` (YYYY-MM-DD, past or future; default today). The arc is now the true solar arc, the secondary-progressed Sun less the natal Sun (`ephemeris.solar_arc`), not age × 0.9856°. For a winter birth the old mean rate ran about 0.9° ahead at age 39, nearly the whole default orb.
+
+## 2026.11.30 — the hexagram wheel
+
+### `wheel.py` (new), `data/gene_keys.json` (new)
+The join the handoff doc "Gene Keys layer for Octave" did by hand: a longitude read as a hexagram and a line. The layout is the one Gene Keys shares with Human Design: 64 slices of 5.625° in Fu Xi circular order, six lines of 0.9375° each, hexagram 41 line 1 at 2°00' Aquarius. `pin` (a longitude or "15 Aquarius") turns the whole wheel; the default is the Gene Keys pin, and a turned wheel says its places will not match a Gene Keys profile.
+
+- `get_hexagram_at` (110th): one point, by longitude or by sign and degree.
+- `get_wheel_sky` (111th): the thirteen bodies (Sun, Earth, Moon, both nodes, Mercury to Pluto) and Chiron at any instant; Ascendant and Midheaven with a place; with a chart name, the spheres each body stands in and whether on the same line.
+- `get_wheel_profile` (112th): a stored chart at birth and at the prenatal point, the Sun 88° of arc before birth, found by bisection; Rudd's eleven spheres; `birth_time_margin_minutes` on any sphere that changes line within a day of birth time.
+- `get_wheel_timing` (113th): when each named body enters a hexagram, or a line with `level="line"`, inside a window, found by sampling and bisection; `retrograde` marks a body that came in backward. The Moon's phases in the window come with the hexagram and line the Moon and Sun hold at each. Default: the Sun and Moon by hexagram over one lunation from now. With a chart name, entries into its spheres are marked. More than 600 changes is refused with advice to narrow the window.
+- `get_wheel_reading` (114th): the meaning, quoted from the sources and kept in two voices. Rudd: the three names, the repressive and reactive shadow forms whole, and on request one level of the chapter (`rudd="shadow" | "gift" | "siddhi" | "all"`); with `sphere`, his reading of the line in that sphere, from the line sections of the Love and Prosperity guides and the "Line N" passages inside the Genius guide's sphere chapters. Gnostic Book of Changes: judgment and image (Wilhelm/Baynes), and for the line every translation, the commentary and the notes. The editor's judgment and hexagram notes are left out unless `editor=true`. Rudd's text is read from the knowledge graph at call time (`gene_keys` label and section headings of the EPUB ingest); without the graph the Gnostic half still answers.
+- Each place carries the Gnostic Book of Changes title, the trigrams ("Kun over Dui, Earth over Lake, 2 over 7"), the polarity, Rudd's shadow / gift / siddhi, and how far it sits from the line's edges. `read` gives the `get_wheel_reading` call for it and `reading_steps` ends at `reflect`, so a model is told to fetch the texts before interpreting.
+- `data/gene_keys.json`: the 64 shadow, gift and siddhi names, taken from the book's chapter headings in the knowledge graph. Names only.
+- Swiss Ephemeris, tropical, geocentric, true node. Earth is the Sun's opposite point, the South Node the North Node's.
+- Pinned: chris's eleven spheres as the handoff table has them (24.4, 44.4, 19.6, 33.6, 1.1, 16.1, 54.1, 13.4, 14.6, 30.2, 63.5), prenatal point 2 Feb 1986 05:48 UTC, Attraction 46 minutes of birth time from a line edge; the published boundaries (25 at 28°15' Pisces, 2 at 13°15' Taurus, 1 at 13°15' Scorpio); opposite slices are polarities.
+
+## 2026.11.28 — knowledge search: whole passages, hexagram and section filters
+
+### `stella_server.py`, `graph/hybrid_search.py`
+From the owner's doc "Handoff: Gene Keys layer for Octave", section "Stella changes to make".
+
+- `knowledge_search` cut every passage at 800 characters with a bare ellipsis, while chunks average about 2,200 (Rudd's about 2,800), so 12,577 of 14,643 passages could not be read to the end. It now takes `full=true` for whole passages; without it a cut passage says how long it is and names its id, and every result carries its id in brackets.
+- `knowledge_passage` (109th): one passage whole by that id, with `before` and `after` neighbouring chunks of the same book in reading order, since a passage often runs on into the next chunk. Neighbours need `chunk_index`, which the textprep ingests record (4,162 chunks, Rudd's among them); older ingests come back alone and say so.
+- `hexagram` (1-64) on `knowledge_search` and `knowledge_search_json`: reads the labels already on the nodes, `gene_keys` on Rudd's chapters and `hexagrams` on the Gnostic Book of Changes, so a phrase all 64 chapters share stays in the chapter asked for. `section` matches words of a heading, any case. Both narrow the full-text and the vector retriever alike.
+- Checked on the live graph: "repressive nature" with `hexagram` 1, 2 and 33 returns Depressive and Frenetic, Lost and Regimented, Reserved and Censorious, where 1, 2 and 33 had given only Regimented and Censorious.
+- Not changed: Gene Key chunks are filed under "Shadow" where the PDF's Gift and Siddhi headings broke, and 34 chunks of the book's front and end matter carry no hexagram. That is the PDF ingest, to be replaced from an EPUB.
+
 ## 2026.11.23 — the ji against the container, mirrored and polarity
 
 ### `octave_engine.py`, `octave_packet.py`, `octave_tools.py`

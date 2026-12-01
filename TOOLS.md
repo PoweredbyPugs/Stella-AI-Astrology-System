@@ -1,4 +1,4 @@
-# Stella MCP Server — 108 Tools
+# Stella MCP Server — 114 Tools
 
 *Last updated: Nov 14, 2026*
 
@@ -47,7 +47,7 @@ ZR conventions (`zr.py`): 360-day years, 30-day months (Brennan's published tabl
 Sky conventions (`sky.py`): every instant out is UTC ISO with `Z`; an input with an offset or `Z` is taken as given, a naive one is New York; transit orbs per body (Moon 3, Sun 3, Mercury 2, Venus 2, Mars 2.5, Jupiter 3, Saturn 3, Uranus, Neptune, Pluto 2.5; sextiles two thirds), `exact` within 0.5° (the Moon 1°), `exact_at` by bisection within a per-body span, `applying` from `exact_at` when it is known; a body's aspects to its own natal place are included (returns, halfway points). One call per Octave period; windows over 13 years are refused.
 | 22 | `get_transits_now` | All current transits to a natal chart |
 | 23 | `get_transit_summary` | High-level outer planet transit summary |
-| 24 | `get_dignity_score` | Essential dignity score for any planet/position |
+| 24 | `get_dignity_score` | Essential dignity score for any planet/position; names in any case |
 | 25 | `get_current_dignities` | Dignity scores for all planets right now |
 
 ## Vimshottari Dasha & Timing Stack *(NEW 2026-03-26)*
@@ -185,7 +185,19 @@ Traditional Zi Ping, computed on Stella (`bazi.py`). Conventions and tables: `do
 | 45 | `get_midpoint_interpretation` | Ebertin COSI lookup for a midpoint pair |
 | 46 | `get_midpoint_pictures` | Natal midpoint pictures (90° dial) |
 | 47 | `get_midpoint_transits` | Transiting planets activating natal midpoints |
-| 48 | `get_solar_arcs` | Solar arc directions hitting natal midpoints |
+| 48 | `get_solar_arcs` | Solar arc directions hitting natal midpoints, today or at `target_date` |
+
+## Hexagram Wheel (Gene Keys layout)
+
+| # | Tool | Description |
+|---|------|-------------|
+| 110 | `get_hexagram_at` | Any longitude (or sign and degree) as a hexagram and line on the 64-hexagram wheel: 5.625° a hexagram, 0.9375° a line, hexagram 41 at 2°00' Aquarius. `pin` turns the wheel |
+| 111 | `get_wheel_sky` | The sky on the wheel at any moment: Sun, Earth, Moon, nodes, Mercury to Pluto, Chiron; Ascendant and Midheaven with `lat` / `lon`; with a chart `name`, the spheres each body stands in |
+| 112 | `get_wheel_profile` | A stored chart at birth and at the prenatal point (Sun 88° before birth), every body with hexagram and line, and Rudd's eleven spheres with their birth-time margins |
+| 113 | `get_wheel_timing` | When the Sun, Moon or any planet enters each hexagram or line over a window, with the Moon's phases and the hexagram and line the Moon and Sun hold at each; default the Sun and Moon over the next lunation; with a chart `name`, entries into its spheres are marked |
+| 114 | `get_wheel_reading` | A hexagram and line read from the sources: Rudd's Gene Key (names, repressive and reactive shadow forms; `rudd` for a whole level; `sphere` for his reading of the line in that sphere, from the Genius, Love and Prosperity guides) beside the Gnostic Book of Changes (judgment, image, the line in every translation, commentary, notes); `editor=true` adds the editor's judgment and notes |
+
+In `wheel.py`. Titles from `data/gnostic.json`; Rudd's shadow / gift / siddhi names from `data/gene_keys.json`; his text is read from the knowledge graph at call time. Every reply carries `reading_steps` and each sphere a `read` block: the `get_wheel_reading` call for that hexagram, line and sphere, then `reflect`.
 
 ## Chart Reading & Synthesis
 
@@ -197,8 +209,9 @@ Traditional Zi Ping, computed on Stella (`bazi.py`). Conventions and tables: `do
 
 | # | Tool | Description |
 |---|------|-------------|
-| 50 | `knowledge_search` | Semantic search across interpretation nodes |
-| 51 | `knowledge_search_json` | Structured JSON search results |
+| 50 | `knowledge_search` | Hybrid search across interpretation nodes. Filters include `hexagram` (1-64, Rudd's Gene Keys and the Gnostic Book of Changes) and `section` (heading words). Shows the first 800 characters of each passage with its id; `full=true` returns passages whole |
+| 51 | `knowledge_search_json` | Structured JSON search results, passages whole; same `hexagram` and `section` filters |
+| 109 | `knowledge_passage` | One passage whole by the id a search result gives, with `before` / `after` neighbouring chunks of the same book |
 | 52 | `knowledge_stats` | Graph statistics |
 | 53 | `interpret_placement` | Multi-layered interpretation for a placement |
 

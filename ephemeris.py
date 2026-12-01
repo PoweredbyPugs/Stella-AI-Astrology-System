@@ -461,6 +461,23 @@ def progressions(name: str, target_date: str = None) -> dict:
     }
 
 
+def solar_arc(name: str, target_date: str = None) -> dict:
+    """The true solar arc at a date: the secondary-progressed Sun less the natal Sun."""
+    chart = _load_chart(name)
+    bd = chart["birthData"]
+    birth_dt = datetime.strptime(f"{bd['date']} {bd['time']}", "%Y-%m-%d %H:%M:%S")
+    birth_dt = birth_dt.replace(tzinfo=ZoneInfo(bd.get("timezone", "America/New_York")))
+    if target_date:
+        target_dt = datetime.strptime(target_date, "%Y-%m-%d").replace(tzinfo=TZ)
+    else:
+        target_dt = datetime.now(TZ)
+    age_years = (target_dt - birth_dt).total_seconds() / 86400.0 / 365.25
+    prog_jd = _dt_to_jd(birth_dt + timedelta(days=age_years))
+    arc = _normalize(_get_lon(prog_jd, swe.SUN) - _natal_longitude(chart, "Sun"))
+    return {"name": name, "target_date": target_dt.strftime("%Y-%m-%d"),
+            "age_years": age_years, "solar_arc": arc}
+
+
 # ── 6. elections ──
 
 def elections(criteria: dict = None, start_date: str = None,

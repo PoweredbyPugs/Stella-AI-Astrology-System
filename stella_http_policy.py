@@ -10,7 +10,9 @@ Two gates, both tiny on purpose so they can be unit-tested in memory:
 """
 from __future__ import annotations
 
+import sys
 from collections.abc import Callable, Iterable
+from datetime import datetime
 from typing import Any
 
 from fastmcp.exceptions import MCPError, ToolError
@@ -65,9 +67,13 @@ class ToolDenylist(Middleware):
 
     async def on_list_tools(self, context: MiddlewareContext, call_next):
         tools = await call_next(context)
-        if not self.denied:
-            return tools
-        return [t for t in tools if t.name not in self.denied]
+        if self.denied:
+            tools = [t for t in tools if t.name not in self.denied]
+        # What a remote client was actually sent: the first thing to check when a
+        # client says a tool is missing.
+        print(f"[stella_http] {datetime.now().isoformat(timespec='seconds')} list_tools -> {len(tools)} tools",
+              file=sys.stderr, flush=True)
+        return tools
 
     async def on_call_tool(self, context: MiddlewareContext, call_next):
         name = getattr(context.message, "name", None)

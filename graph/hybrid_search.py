@@ -44,7 +44,8 @@ def normalize_planet(planet: str) -> str:
 
 
 def build_filters(*, layer=None, trust_tier=None, planet=None, sign=None, house=None,
-                  aspect=None, technique=None, tradition=None, author=None) -> tuple[list[str], dict]:
+                  aspect=None, technique=None, tradition=None, author=None,
+                  hexagram=None, section=None) -> tuple[list[str], dict]:
     """WHERE predicates on `i` plus their parameters. Frontmatter is always excluded."""
     preds = ["coalesce(i.frontmatter, false) = false"]
     params: dict = {}
@@ -75,6 +76,19 @@ def build_filters(*, layer=None, trust_tier=None, planet=None, sign=None, house=
     if author:
         preds.append("EXISTS { MATCH (i)-[:AUTHORED_BY]->(au:Author) WHERE toLower(au.name) CONTAINS $f_author }")
         params["f_author"] = author.strip().lower()
+    if hexagram is not None and str(hexagram).strip():
+        try:
+            number = int(str(hexagram).strip())
+        except ValueError:
+            number = 0
+        if not 1 <= number <= 64:
+            raise ValueError(f"hexagram must be a number from 1 to 64, not {hexagram!r}")
+        # Rudd's chapters carry `gene_keys`, the Gnostic Book of Changes `hexagrams`.
+        preds.append("$f_hexagram IN coalesce(i.gene_keys, []) + coalesce(i.hexagrams, [])")
+        params["f_hexagram"] = number
+    if section and section.strip():
+        preds.append("toLower(coalesce(i.section, '')) CONTAINS $f_section")
+        params["f_section"] = section.strip().lower()
     return preds, params
 
 
@@ -277,3 +291,30 @@ def _details(run: Runner, ids: list[str], scores: dict, how) -> list[dict]:
             row["tags"] = None
             out.append(row)
     return out
+
+
+# ── one passage, whole ───────────────────────────────────────────────────────
+
+_PASSAGE_FIELDS = """i.chunk_id AS chunk_id, i.text AS text, i.source_title AS title, i.section AS section,
+           i.chunk_index AS chunk_index, head([(i)-[:AUTHORED_BY]->(a:Author) | a.name]) AS author"""
+
+
+def passage(run: Runner, chunk_id: str, *, before: int = 0, after: int = 0) -> list[dict]:
+    """The chunk with this id, whole, with up to `before` and `after` chunks of the same book around it.
+
+    A long passage is cut into chunks at ingest, so its end is often in the next one.
+    Neighbours need the chunk's position in its book; older ingests did not record
+    one, and such a chunk comes back alone. An unknown id gives an empty list.
+    """
+    rows = run(f"MATCH (i:Interpretation {{chunk_id: $cid}}) RETURN {_PASSAGE_FIELDS} LIMIT 1", cid=chunk_id)
+    if not rows:
+        return []
+    hit = dict(rows[0])
+    before, after = max(int(before), 0), max(int(after), 0)
+    if hit.get("chunk_index") is None or not (before or after):
+        return [hit]
+    around = run(f"""MATCH (i:Interpretation {{source_title: $title}})
+                     WHERE i.chunk_index >= $lo AND i.chunk_index <= $hi
+                     RETURN {_PASSAGE_FIELDS} ORDER BY i.chunk_index, i.chunk_id""",
+                 title=hit["title"], lo=hit["chunk_index"] - before, hi=hit["chunk_index"] + after)
+    return [dict(r) for r in around] or [hit]

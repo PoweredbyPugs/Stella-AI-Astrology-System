@@ -105,23 +105,66 @@ async def call_sweph(endpoint: str, method: str = "GET", body: dict = None) -> d
 # SECTION 1: HELIOS BRIDGE — Ephemeris Tools
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+def _dated_sky(date: str, build) -> str:
+    """Helios only knows now, so a dated sky is computed here: build(sky, jd) -> fields."""
+    import sky
+    try:
+        jd = sky.parse_instant(date)
+    except ValueError as ex:
+        return json.dumps({"error": f"bad date: {ex}"})
+    return json.dumps({"at": sky.iso_utc(jd), **build(sky, jd)}, indent=2)
+
+
+def _aspects_at(sky, jd: float, orb: float) -> list:
+    planets = sky._planets_at(jd)
+    out = []
+    for i, a in enumerate(planets):
+        for b in planets[i + 1:]:
+            sep = eph._angular_sep(a["longitude"], b["longitude"])
+            for name, angle in eph.ASPECTS.items():
+                if abs(sep - angle) <= orb:
+                    out.append({"planet1": a["planet"], "planet2": b["planet"], "aspect": name,
+                                "angle": round(sep, 2), "orb": round(abs(sep - angle), 2)})
+    return out
+
+
 @mcp.tool()
-async def get_current_moon() -> str:
-    """Get the current moon phase and sign."""
+async def get_current_moon(date: Optional[str] = None) -> str:
+    """Get the moon phase and sign, now or at a given moment.
+
+    Args:
+        date: ISO 8601 date or datetime; same rules as get_planet_positions. Omit for now.
+    """
+    if date:
+        return _dated_sky(date, lambda sky, jd: sky._moon_at(jd))
     data = await call_sweph("/moon-now")
     return json.dumps(data, indent=2)
 
 
 @mcp.tool()
-async def get_planet_positions() -> str:
-    """Get current positions of all planets."""
+async def get_planet_positions(date: Optional[str] = None) -> str:
+    """Get positions of all planets, now or at a given moment.
+
+    Args:
+        date: ISO 8601 date or datetime (e.g. '2027-03-01' or '2027-03-01T14:30:00Z').
+              Naive times are America/New_York; a bare date is its midnight. Omit for now.
+    """
+    if date:
+        return _dated_sky(date, lambda sky, jd: {"planets": sky._planets_at(jd)})
     data = await call_sweph("/planets-now")
     return json.dumps(data, indent=2)
 
 
 @mcp.tool()
-async def get_planet_aspects() -> str:
-    """Get current aspects between planets."""
+async def get_planet_aspects(date: Optional[str] = None, orb: float = 8.0) -> str:
+    """Get aspects between planets, now or at a given moment.
+
+    Args:
+        date: ISO 8601 date or datetime; same rules as get_planet_positions. Omit for now.
+        orb: Orb in degrees for a dated sky (default 8.0); now uses Helios's own orbs.
+    """
+    if date:
+        return _dated_sky(date, lambda sky, jd: {"aspects": _aspects_at(sky, jd, orb)})
     data = await call_sweph("/aspects-now")
     return json.dumps(data, indent=2)
 

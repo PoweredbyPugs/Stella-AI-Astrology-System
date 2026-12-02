@@ -108,6 +108,14 @@ def _natal_longitude(chart: dict, planet_name: str) -> float:
     raise ValueError(f"Planet '{planet_name}' not found in chart")
 
 
+def _named(table: dict, name: str, what: str) -> str:
+    """The table's own spelling of a name, matched without regard to case."""
+    for key in table:
+        if key.lower() == str(name).strip().lower():
+            return key
+    raise ValueError(f"unknown {what}: {name!r}; use one of {', '.join(table)}")
+
+
 def _all_positions(jd: float) -> list:
     """Get all planet positions at a JD."""
     positions = []
@@ -203,6 +211,8 @@ def transit_timing(name: str, transit_planet: str, natal_planet: str,
     """Find when a transit enters orb, perfects, and leaves orb."""
     chart = _load_chart(name)
     natal_lon = _natal_longitude(chart, natal_planet)
+    transit_planet = _named(PLANET_IDS, transit_planet, "planet")
+    aspect = _named(ASPECTS, aspect, "aspect")
     t_id = PLANET_IDS[transit_planet]
     aspect_angle = ASPECTS[aspect]
 
@@ -267,6 +277,10 @@ def search_next_transit(name: str, transit_planet: str = None,
     end_jd = now_jd + days
 
     # Build search space
+    if transit_planet:
+        transit_planet = _named(PLANET_IDS, transit_planet, "planet")
+    if aspect:
+        aspect = _named(ASPECTS, aspect, "aspect")
     t_planets = [transit_planet] if transit_planet else list(PLANET_IDS.keys())
     n_planets = [natal_planet] if natal_planet else [p["name"] for p in chart["planets"]]
     aspects_to_check = {aspect: ASPECTS[aspect]} if aspect else ASPECTS

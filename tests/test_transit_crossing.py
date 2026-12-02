@@ -99,3 +99,15 @@ def test_search_next_transit_reports_only_crossings(monkeypatch):
         assert r["orb"] < 1e-4, r
     keys = [(r["transit_planet"], r["natal_planet"], r["aspect"], r["exact_date"]) for r in results]
     assert len(keys) == len(set(keys))
+
+
+def test_transit_names_are_case_insensitive(monkeypatch):
+    """The tool docs give aspects in lowercase; the tables are capitalized."""
+    monkeypatch.setattr(eph, "_load_chart", lambda name: _chart())
+    want = eph.transit_timing("x", "Mars", "Sun", "Square")
+    got = eph.transit_timing("x", "mars", "sun", "square")
+    assert got["exact"] == want["exact"]
+    found = eph.search_next_transit("x", "moon", "sun", "square", days=30)
+    assert found and len(found) == len(eph.search_next_transit("x", "Moon", "Sun", "Square", days=30))
+    with pytest.raises(ValueError, match="unknown aspect"):
+        eph.transit_timing("x", "Mars", "Sun", "quintile")

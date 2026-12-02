@@ -62,3 +62,31 @@ def test_solar_arcs_tool_takes_a_date():
 def test_solar_arcs_tool_rejects_a_bad_date():
     out = asyncio.run(stella_server.get_solar_arcs("chris", target_date="June 2025"))
     assert "YYYY-MM-DD" in out
+
+
+def test_planet_positions_honor_the_date(monkeypatch):
+    async def no_helios(*a, **k):
+        raise AssertionError("Helios only knows now")
+    monkeypatch.setattr(stella_server, "call_sweph", no_helios)
+    out = json.loads(asyncio.run(stella_server.get_planet_positions(date="2000-01-01T12:00:00Z")))
+    assert out["at"] == "2000-01-01T12:00:00Z"
+    sun = next(p for p in out["planets"] if p["planet"] == "Sun")
+    assert sun["sign"] == "Capricorn" and abs(sun["degree"] - 10.37) < 0.05
+    bad = json.loads(asyncio.run(stella_server.get_planet_positions(date="last tuesday")))
+    assert "error" in bad
+
+
+def test_moon_and_aspects_honor_the_date(monkeypatch):
+    async def no_helios(*a, **k):
+        raise AssertionError("Helios only knows now")
+    monkeypatch.setattr(stella_server, "call_sweph", no_helios)
+    when = "2000-01-21T04:44:00Z"  # the total lunar eclipse of January 2000
+    moon = json.loads(asyncio.run(stella_server.get_current_moon(date=when)))
+    assert moon["at"] == "2000-01-21T04:44:00Z"
+    assert moon["sign"] == "Leo" and moon["phase"] == "full"
+    out = json.loads(asyncio.run(stella_server.get_planet_aspects(date=when, orb=1.0)))
+    sun_moon = [a for a in out["aspects"] if {a["planet1"], a["planet2"]} == {"Sun", "Moon"}]
+    assert sun_moon and sun_moon[0]["aspect"] == "Opposition" and sun_moon[0]["orb"] < 0.5
+    assert all(a["orb"] <= 1.0 for a in out["aspects"])
+    for tool in (stella_server.get_current_moon, stella_server.get_planet_aspects):
+        assert "error" in json.loads(asyncio.run(tool(date="last tuesday")))

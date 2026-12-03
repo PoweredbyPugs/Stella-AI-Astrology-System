@@ -29,7 +29,7 @@ def _page():
         if n != 4:      # line 4 has one planet only
             words += _row(y + 35, (164, "Planning"), (200, "without"), (240, "use."))
             words += _row(y + 36, (137, "Ã"), (150, "s"))
-    return words
+    return words + _row(590, (414, "28"))      # the footer's gate number must not join line 1
 
 
 def test_lines_page_turns_glyphs_into_planets():

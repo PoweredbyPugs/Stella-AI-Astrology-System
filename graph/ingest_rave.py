@@ -80,6 +80,8 @@ def _caps(words) -> str:
 
 
 def _lines_page(words, gate: int) -> dict:
+    foot = max(y for _, y, _ in words)
+    words = [t for t in words if not (t[1] > foot - 3 and t[2].isdigit())]      # the page's footer number
     nums = sorted((y, int(w)) for x, y, w in words if x < 40 and w in list("123456"))
     if sorted(n for _, n in nums) != [1, 2, 3, 4, 5, 6]:
         raise ValueError(f"gate {gate}: expected six line numbers, found {[n for _, n in nums]}")

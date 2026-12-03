@@ -7,6 +7,7 @@
 - The Line Companion (Ra's lectures, 682 entries) is cut at each "HEXAGRAM n" and "n.k Line name" heading and labelled the same way.
 - `knowledge_search` with `hexagram` now reaches both books; `tradition="human_design"` keeps to them.
 - The books are not in the repo. Pass their paths to the script, then run `rebuild_knowledge embed`.
+- `get_wheel_reading` now has three voices: Rudd, Ra and the Gnostic Book of Changes. For a hexagram, Ra's part gives the gate, its channels, centre and circuit, and the six lines with their planets; with `line`, Ra's text of that line; `companion=true` adds his lecture on it from the Line Companion.
 
 ## 2026.12.02 — sheet fixes reported from claude.ai; lords on the figure
 

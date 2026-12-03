@@ -258,3 +258,18 @@ def test_study_releasing():
     assert "1893-04-26 to 1913-01-12" in gemini      # the whole rise
     cancer = [s for r in _life("victoria")["rows"] for s in r["releasing"] if s.startswith("spirit L1 Cancer")][0]
     assert cancer.startswith("spirit L1 Cancer (Moon) 1819-05-24")
+
+
+def test_lords_of_the_month_and_day():
+    # Darwin turns 39 on 12 Feb 1848: the year is Pisces, so the first month and its first day are Pisces.
+    days = {r["date"]: r for r in sheets.day_sheet("darwin", "1848-02-10", "1848-02-20")["rows"]}
+    assert days["1848-02-11"]["lord_of_month"] == "Saturn (Capricorn, from 1848-01-12)"   # twelfth month of the Aquarius year
+    assert days["1848-02-11"]["lord_of_day"].startswith("Jupiter (Sagittarius")            # its twelfth day-sign
+    assert days["1848-02-12"]["lord_of_month"] == "Jupiter (Pisces, from 1848-02-12)"
+    assert days["1848-02-12"]["lord_of_day"] == "Jupiter (Pisces, from 1848-02-12 03:00)"
+    assert days["1848-02-15"]["lord_of_day"] == "Mars (Aries, from 1848-02-14 16:00)"      # one sign every two and a half days
+    assert days["1848-02-20"]["lord_of_day"].startswith("Mercury (Gemini")
+    months = {r["period"]: r for r in sheets.life_sheet("darwin", "1848-02-10", "1848-04-20", "month")["rows"]}
+    assert months["1848-03"]["lord_of_month"] == ["Jupiter (Pisces, from 1848-02-12)", "Mars (Aries, from 1848-03-13)"]
+    assert "lord of the month (Aries)" in months["1848-03"]["time_lords"]["Mars"]
+    assert "lord_of_month" not in sheets.life_sheet("darwin", "1848", "1848")["rows"][0]

@@ -1,7 +1,7 @@
 """Sheets: a life or a season as one finished table, joined here and not by the reader.
 
-life_sheet   one row per Ki year or month: number, figure, profection, releasing 1-2, time lords, double-lit
-day_sheet    one row per local day: principal and inner, releasing 3-4, Moon, Sun on natal lines, transits, traces
+life_sheet   one row per Ki year or month: number, figure, profection (and the lord of the month), releasing 1-2, time lords, double-lit
+day_sheet    one row per local day: principal and inner, lords of the month and day, releasing 3-4, Moon, Sun on natal lines, transits, traces
 place_events dated events laid on both, and grouped along the six lines of the circuit
 """
 import json
@@ -123,6 +123,40 @@ def _birthday_in(life: _Life, end: datetime, birth: datetime) -> str:
     return f"{y:04d}-{birth.month:02d}-{birth.day:02d}"
 
 
+def _anniversary(birth: datetime, year: int) -> datetime:
+    try:
+        return birth.replace(year=year)
+    except ValueError:   # born 29 February
+        return birth.replace(year=year, month=3, day=1)
+
+
+def _lords(life: _Life, dt: datetime) -> dict:
+    """Profection lords of the month and of the day at an instant. The month is a twelfth of the
+    profection year, counted from the year's sign at the birthday; the day is a twelfth of that
+    month (about two and a half days), counted from the month's sign (Valens)."""
+    birth = sky._birth_dt(life.chart)
+    dt = dt.astimezone(birth.tzinfo)
+    start = _anniversary(birth, dt.year)
+    if start > dt:
+        start = _anniversary(birth, dt.year - 1)
+    end = _anniversary(birth, start.year + 1)
+    year_sign = sky.SIGN_NAMES.index(sky._profection_at(ki_solar.dt_to_jd(dt), life.chart)["sign"])
+    step = (end - start) / 12
+    m = min(int((dt - start) / step), 11)
+    m0 = start + m * step
+    d = min(int((dt - m0) / (step / 12)), 11)
+    d0 = m0 + d * (step / 12)
+    out = {}
+    for key, idx, a, b in (("month", year_sign + m, m0, m0 + step), ("day", year_sign + m + d, d0, d0 + step / 12)):
+        sign = sky.SIGN_NAMES[idx % 12]
+        out[key] = {"sign": sign, "lord": zr.get_ruler(sign), "_from": a, "_to": b}
+    return out
+
+
+def _lord_line(life: _Life, lord: dict, fmt: str) -> str:
+    return f"{lord['lord']} ({lord['sign']}, from {life.local(lord['_from']).strftime(fmt)})"
+
+
 def _time_lords(life: _Life, profs: list, releasing: list) -> dict:
     """planet -> why it is a time lord in this period."""
     lords: dict[str, list] = {}
@@ -177,6 +211,13 @@ def life_sheet(name: str, start: str, end: str, level: str = "year", tz: Optiona
             row["great_year"] = p.pstack["great_year"]
         else:
             row["year"] = p.pstack["year"]
+            months, at = [], p.start
+            while at < p.end:   # one or two profection months touch a Ki month
+                lord = _lords(life, at)["month"]
+                months.append(lord)
+                lords.setdefault(lord["lord"], []).append(f"lord of the month ({lord['sign']})")
+                at = lord["_to"]
+            row["lord_of_month"] = [_lord_line(life, m, "%Y-%m-%d") for m in months]
         row.update(figure=_fig(p.fig), profection=profs, releasing=_lines(rel, a, b), time_lords=lords)
         if level == "year":
             row["double_lit"] = _double_lit(life, p.fig, lords)
@@ -248,6 +289,9 @@ def day_sheet(name: str, start: str, end: str, tz: Optional[str] = None) -> dict
                 row["ki_day_changes_at"] = life.local(edge).strftime("%H:%M")
         at = life.naive(noon)
         row["releasing"] = _lines(_overlapping(releasing, at, at + timedelta(seconds=1)), at, at)
+        now = _lords(life, noon)
+        row["lord_of_month"] = _lord_line(life, now["month"], "%Y-%m-%d")
+        row["lord_of_day"] = _lord_line(life, now["day"], "%Y-%m-%d %H:%M")
         moon = sky._moon_at(jd)
         row["moon"] = {"sign": moon["sign"], "phase": moon["phase"],
                        "hexagram": wheel.place(eph._get_lon(jd, eph.PLANET_IDS["Moon"]))["key"]}
@@ -332,7 +376,7 @@ def register_sheets(mcp) -> None:
 
     @mcp.tool()
     async def get_life_sheet(name: str, start: str, end: str, level: str = "year", tz: Optional[str] = None) -> str:
-        """A life as one table: a row per Ki year (or month) with the personal number, the figure and whether a 5 borrowed, the profection lord, zodiacal releasing levels 1-2 for both lots with peaks and loosings, the time lords, and the double-lit flag.
+        """A life as one table: a row per Ki year (or month) with the personal number, the figure and whether a 5 borrowed, the profection lord (and at month level the lord of the month), zodiacal releasing levels 1-2 for both lots with peaks and loosings, the time lords, and the double-lit flag.
 
         Double-lit (year level only): the year figure is the natal or prenatal hexagram of one of that
         year's time lords (the profection lord, the rulers of the level 2 signs from Spirit and Fortune,
@@ -349,7 +393,7 @@ def register_sheets(mcp) -> None:
 
     @mcp.tool()
     async def get_day_sheet(name: str, start: str, end: str, tz: Optional[str] = None) -> str:
-        """A season as one table: a row per local day with the principal and inner day numbers and figures, zodiacal releasing levels 3-4, the Moon's sign, phase and hexagram, natal lines the Sun stands on, exact transits, and the dates the day's traces land on and come from.
+        """A season as one table: a row per local day with the principal and inner day numbers and figures, the profection lords of the month and of the day (a twelfth of the year, and a twelfth of that, about two and a half days), zodiacal releasing levels 3-4, the Moon's sign, phase and hexagram, natal lines the Sun stands on, exact transits, and the dates the day's traces land on and come from.
 
         Args:
             name: Chart name

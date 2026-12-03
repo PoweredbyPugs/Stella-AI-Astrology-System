@@ -1,5 +1,20 @@
 # Stella Changelog
 
+## 2026.12.02 — life and day sheets, past transits, patterns, journals (126 tools)
+
+A life check took dozens of small calls joined by hand, and the joining was where the errors came from. These return the finished table.
+
+- `find_transits` (115th): `_find_crossings` already took a window; only "now" was fixed in the two older tools. Any window, every pass, numbered ("2 of 3") when a retrograde repeats it. The true North Node can transit, so nodal returns and reversals are listed. With no planet named it gives the cycle dates only: Jupiter to Pluto and the node against their own natal place. Times are in the chart's birth timezone unless `tz` is given.
+- `get_life_sheet` (116th, `sheets.py`): a row per Ki year or month. Double-lit, year level only: the year figure is the natal or prenatal hexagram of one of the year's time lords (profection lord, rulers of the level 2 signs from Spirit and Fortune, natal planets in those signs). Every body counts, Pluto and Chiron included. Profection is computed here (`sky._profection_at`), so a row that holds a birthday lists both lords.
+- `get_day_sheet` (117th): a row per local day, read at local noon; a Ki day is one degree of the Sun, so `ki_day_changes_at` gives the time the number turns.
+- `place_events` (118th): events on the year and day, and paired along the six circuit lines. A pair with one empty end is `quiet`; strong or loose is passed in `scores` and kept in the pattern log.
+- `pattern_define`, `pattern_log`, `pattern_tally` (119th-121st, `patterns.py`, `data/patterns.json`).
+- `rate_reflection`, `retire_reflection` (122nd, 123rd). `validate` now applies its adjustment once: confirming twice used to raise the score twice, and an unrated insight crashed it. `recall` leaves retired insights out unless `include_retired`.
+- `journal_add`, `journal_get`, `journal_fetch_my_day` (124th-126th, `journals.py`, `charts/journals/`). Founders Online answers this server with a bot challenge, so there is no fetch for it; its entries go in through `journal_add`.
+- `get_octave_period`: with `natal`, sources now carry the short text only; `full=true` brings the long text back.
+- `generate_chart`: a saved chart is also written to `charts/`, where the name-taking tools read; new `time_source` and `rodden_rating`, kept under `meta`.
+- Pinned: Darwin 1848 (22, Jupiter natal 22.6) and 1856 (47, Mars prenatal 47.2), Lincoln 1865 (47, Mars), Victoria 1861 (36, Pluto natal 36.6), and Lincoln 1848 as the control. The charts for darwin, lincoln, victoria and roosevelt are now committed.
+
 ## 2026.11.30 — dignity names in any case; solar arcs at any date
 
 - `get_dignity_score`: the dignity service matches planet and sign names exactly, and scored anything else as zero without an error, so `mars` in Scorpio came back with no domicile. Names are now settled to `Mars` / `Scorpio` before the call, and a name that is not a planet (Sun to Pluto) or a sign is refused with the list of valid names.

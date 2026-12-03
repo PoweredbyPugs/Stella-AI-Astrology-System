@@ -1,6 +1,6 @@
-# Stella MCP Server — 114 Tools
+# Stella MCP Server — 126 Tools
 
-*Last updated: Nov 14, 2026*
+*Last updated: Dec 2, 2026*
 
 ## Helios Bridge (current sky data)
 
@@ -275,3 +275,22 @@ In `wheel.py`. Titles from `data/gnostic.json`; Rudd's shadow / gift / siddhi na
 | 87 | `sweph_planetary_ingresses` | Planetary sign changes |
 | 88 | `sweph_planetary_stations` | Retrograde/direct stations |
 | 89 | `sweph_important_transits` | Significant outer planet aspects |
+
+## Life and season sheets (finished tables, joined in Stella)
+
+| # | Tool | Description |
+|---|------|-------------|
+| 115 | `find_transits` | Every exact pass to a natal chart between two dates, past or future, in local time; retrograde repeats numbered; returns, nodal returns and nodal reversals marked |
+| 116 | `get_life_sheet` | A row per Ki year or month: personal number, figure and borrowed 5, profection lord, releasing levels 1-2 for both lots, time lords, double-lit |
+| 117 | `get_day_sheet` | A row per local day: principal and inner numbers and figures, releasing levels 3-4, Moon, natal lines the Sun stands on, exact transits, trace dates |
+| 118 | `place_events` | Dated events laid on the year and day, and grouped along the six lines of the circuit; quiet pairs marked, reader's scores kept |
+| 119 | `pattern_define` | Name a rule that spans lives |
+| 120 | `pattern_log` | Record how a pattern turned out for one life and period |
+| 121 | `pattern_tally` | Count a pattern's outcomes by life, natal number and element |
+| 122 | `rate_reflection` | Change a stored insight's rating in place |
+| 123 | `retire_reflection` | Retire a wrong or replaced insight; it stops counting and recall leaves it out |
+| 124 | `journal_add` | Keep dated diary entries for a chart, with each source's date offset recorded once |
+| 125 | `journal_get` | Read the kept entries between two dates |
+| 126 | `journal_fetch_my_day` | Fetch My Day columns from the GWU edition into a chart's journal |
+
+Rows 115 and 122-123 are in `stella_server.py` (115 computes in `ephemeris.py`); 116-118 in `sheets.py`; 119-121 in `patterns.py`; 124-126 in `journals.py`.

@@ -224,6 +224,8 @@ async def generate_chart(
     minute: int = 0,
     timezone: Optional[str] = None,
     save: bool = True,
+    time_source: Optional[str] = None,
+    rodden_rating: Optional[str] = None,
 ) -> str:
     """Generate a comprehensive natal chart and optionally save it.
 
@@ -239,7 +241,9 @@ async def generate_chart(
         latitude: Birth location latitude
         longitude: Birth location longitude
         timezone: Timezone string (e.g. 'America/New_York')
-        save: Whether to save the chart for future use (default True)
+        save: Whether to save the chart for future use (default True); saved charts are readable by every name-taking tool
+        time_source: Where the birth time comes from (e.g. 'birth certificate', 'Astro-Databank')
+        rodden_rating: Rodden rating of the birth time (AA, A, B, C, DD, X)
     """
     body = {
         "name": name, "year": year, "month": month, "day": day,
@@ -255,6 +259,17 @@ async def generate_chart(
         data["chart"] = _apply_whole_sign_houses(data["chart"])
     else:
         data = _apply_whole_sign_houses(data)
+    chart = data.get("chart", data)
+    if isinstance(chart, dict) and "planets" in chart:
+        meta = chart.setdefault("meta", {})
+        if time_source:
+            meta["timeSource"] = time_source
+        if rodden_rating:
+            meta["roddenRating"] = rodden_rating
+        if save:
+            # Helios keeps its own copy; the name-taking tools read Stella's charts/ folder.
+            _save_local_chart(name, chart)
+            meta["savedLocal"] = f"charts/{name.lower()}.json"
     return json.dumps(data, indent=2)
 
 
@@ -1120,6 +1135,37 @@ async def transit_timing(
 
 
 @mcp.tool()
+async def find_transits(
+    name: str,
+    start: str,
+    end: str,
+    transit_planet: Optional[str] = None,
+    natal_planet: Optional[str] = None,
+    aspect: Optional[str] = None,
+    tz: Optional[str] = None,
+) -> str:
+    """Every exact transit pass to a natal chart between two dates, past or future, in local time.
+
+    Lists each pass (retrograde repeats included, numbered "2 of 3"), and marks returns,
+    nodal returns and nodal reversals. With no transit_planet and no natal_planet it gives
+    the cycle dates only: Jupiter to Pluto and the North Node against their own natal place.
+
+    Args:
+        name: Chart name (e.g. 'victoria')
+        start: Window start, ISO date or datetime
+        end: Window end, ISO date or datetime
+        transit_planet: Transiting body (Sun to Pluto, or North Node); omit for the slow bodies
+        natal_planet: Natal point (any planet in the chart, or South Node); omit for all
+        aspect: Conjunction, Sextile, Square, Trine or Opposition; omit for all
+        tz: Timezone for input and output (default: the chart's birth timezone)
+    """
+    try:
+        return json.dumps(eph.find_transits(name.lower(), start, end, transit_planet, natal_planet, aspect, tz), indent=2)
+    except Exception as ex:
+        return json.dumps({"error": str(ex)})
+
+
+@mcp.tool()
 async def search_next_transit(
     name: str,
     transit_planet: Optional[str] = None,
@@ -1388,7 +1434,7 @@ def store_chart(name: str, chart_data: str) -> str:
 def load_chart(name: str) -> str:
     """Load a natal chart from Stella's local storage.
     
-    Checks Stella's local storage first, then falls back to the Helios (sweph) API.
+    Reads Stella's local storage only; generate_chart saves there.
     
     Args:
         name: Name of the chart to load
@@ -4626,6 +4672,7 @@ def recall(
     min_rating: Optional[int] = None,
     validated_only: bool = False,
     limit: int = 20,
+    include_retired: bool = False,
 ) -> str:
     """Recall stored insights for a chart. The system's memory.
 
@@ -4642,10 +4689,13 @@ def recall(
         min_rating: Minimum resonance rating (1-5)
         validated_only: Only show confirmed insights
         limit: Max results to return
+        include_retired: Also show insights retired with retire_reflection
     """
     memory = _load_chart_memory(name)
 
     results = memory["insights"]
+    if not include_retired:
+        results = [r for r in results if not r.get("retired")]
 
     # Apply filters
     if insight_type:
@@ -4676,6 +4726,84 @@ def recall(
     }, indent=2)
 
 
+def _insight_weight(insight: dict) -> float:
+    """What an insight adds to each of its techniques' resonance: its rating, raised by half once
+    confirmed and halved once denied. Nothing when unrated or retired."""
+    if insight.get("retired"):
+        return 0.0
+    mult = 1.0 if "validation_date" not in insight else 1.5 if insight.get("validated") else 0.5
+    return (insight.get("rating") or 0) * mult
+
+
+def _shift_scores(memory: dict, insight: dict, d_sum: float, d_hits: int) -> None:
+    if not d_sum and not d_hits:
+        return
+    for tech in insight.get("techniques", []):
+        score = memory["technique_scores"].setdefault(tech, {"hits": 0, "resonance_sum": 0})
+        score["resonance_sum"] += d_sum
+        score["hits"] = max(0, score["hits"] + d_hits)  # hand-written entries were never counted
+
+
+def _find_insight(memory: dict, insight_id: str) -> Optional[dict]:
+    return next((i for i in memory["insights"] if i.get("id") == insight_id), None)
+
+
+@mcp.tool()
+def rate_reflection(name: str, insight_id: str, rating: int, note: Optional[str] = None) -> str:
+    """Change the rating of a stored insight in place, instead of storing it again.
+
+    Args:
+        name: Chart name
+        insight_id: The ID of the insight (from reflect or recall)
+        rating: 1-5 how strongly it resonated
+        note: Optional reason for the change
+    """
+    if not 1 <= rating <= 5:
+        return json.dumps({"error": "rating must be 1 to 5"})
+    memory = _load_chart_memory(name)
+    insight = _find_insight(memory, insight_id)
+    if insight is None:
+        return json.dumps({"error": f"Insight '{insight_id}' not found for chart '{name}'"})
+    before, was = _insight_weight(insight), insight.get("rating")
+    insight["rating"] = rating
+    insight["rated_date"] = datetime.now(timezone.utc).isoformat()
+    if note:
+        insight["rating_note"] = note
+    if not insight.get("retired"):
+        _shift_scores(memory, insight, _insight_weight(insight) - before, 0 if was else 1)
+    _save_chart_memory(name, memory)
+    return json.dumps({"status": "rated", "insight_id": insight_id, "rating": rating, "was": was,
+                       "content": insight.get("content", "")[:100]}, indent=2)
+
+
+@mcp.tool()
+def retire_reflection(name: str, insight_id: str, reason: str, superseded_by: Optional[str] = None) -> str:
+    """Retire a stored insight that was wrong or has been replaced. It stays on file, stops counting toward technique scores, and recall leaves it out unless asked.
+
+    Args:
+        name: Chart name
+        insight_id: The ID of the insight to retire
+        reason: Why it is retired (the correction)
+        superseded_by: ID of the insight that replaces it, if any
+    """
+    memory = _load_chart_memory(name)
+    insight = _find_insight(memory, insight_id)
+    if insight is None:
+        return json.dumps({"error": f"Insight '{insight_id}' not found for chart '{name}'"})
+    if superseded_by and _find_insight(memory, superseded_by) is None:
+        return json.dumps({"error": f"Insight '{superseded_by}' not found for chart '{name}'"})
+    if not insight.get("retired"):
+        _shift_scores(memory, insight, -_insight_weight(insight), -1 if insight.get("rating") else 0)
+        insight["retired"] = True
+        insight["retired_date"] = datetime.now(timezone.utc).isoformat()
+    insight["retired_reason"] = reason
+    if superseded_by:
+        insight["superseded_by"] = superseded_by
+    _save_chart_memory(name, memory)
+    return json.dumps({"status": "retired", "insight_id": insight_id, "superseded_by": superseded_by,
+                       "content": insight.get("content", "")[:100]}, indent=2)
+
+
 @mcp.tool()
 def validate(name: str, insight_id: str, confirmed: bool = True, note: Optional[str] = None) -> str:
     """Mark an insight as validated (or invalidated) by lived experience.
@@ -4693,20 +4821,13 @@ def validate(name: str, insight_id: str, confirmed: bool = True, note: Optional[
 
     for insight in memory["insights"]:
         if insight.get("id") == insight_id:
+            before = _insight_weight(insight)
             insight["validated"] = confirmed
             insight["validation_date"] = datetime.now(timezone.utc).isoformat()
             if note:
                 insight["validation_note"] = note
 
-            # Boost or penalize technique scores based on validation
-            multiplier = 1.5 if confirmed else 0.5
-            for tech in insight.get("techniques", []):
-                if tech in memory["technique_scores"]:
-                    current = memory["technique_scores"][tech]
-                    # Adjust resonance based on real-world confirmation
-                    rating = insight.get("rating", 3)
-                    adjusted = rating * multiplier
-                    current["resonance_sum"] += (adjusted - rating)
+            _shift_scores(memory, insight, _insight_weight(insight) - before, 0)
 
             _save_chart_memory(name, memory)
 
@@ -6629,6 +6750,13 @@ register_wheel(mcp, neo4j_query)
 # Ten Octave tools: seven deterministic (period, condition, native figure, shi, palace, point, line) and three that write (forecast, statement, explain) (octave_tools.py)
 from octave_tools import register_octave_tools, get_octave_period, get_octave_condition, get_native_figure, get_octave_shi, get_palace, get_mirrored_figure, get_polarity_figure, get_octave_point, get_octave_line, write_octave_forecast, write_octave_statement, explain_octave_statement  # noqa: E402,F401
 register_octave_tools(mcp)
+# Life sheet, day sheet and event placing (sheets.py); patterns that span lives (patterns.py); diary entries (journals.py)
+from sheets import register_sheets  # noqa: E402
+register_sheets(mcp)
+from patterns import register_patterns  # noqa: E402
+register_patterns(mcp)
+from journals import register_journals  # noqa: E402
+register_journals(mcp)
 
 
 if __name__ == "__main__":

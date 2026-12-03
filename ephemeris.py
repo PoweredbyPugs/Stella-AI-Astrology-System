@@ -322,6 +322,107 @@ def search_next_transit(name: str, transit_planet: str = None,
     return results
 
 
+# ── 2b. find_transits ──
+
+TRANSIT_IDS = {**PLANET_IDS, "North Node": swe.TRUE_NODE}  # true node, as the stored charts and the wheel use
+SLOW = ("Jupiter", "Saturn", "Uranus", "Neptune", "Pluto", "North Node")
+CYCLE_ASPECTS = ("Conjunction", "Square", "Opposition")
+
+
+def chart_tz(chart: dict, tz: str = None) -> ZoneInfo:
+    """The zone to report in: the one asked for, else the chart's birth zone, else New York."""
+    name = tz or (chart.get("birthData") or {}).get("timezone")
+    try:
+        return ZoneInfo(name) if name else TZ
+    except Exception:
+        if tz:
+            raise ValueError(f"unknown timezone: {tz!r}")
+        return TZ
+
+
+def parse_local(s: str, zone: ZoneInfo) -> float:
+    """ISO date or datetime -> Julian Day; naive means ``zone``; a bare date is its midnight."""
+    dt = datetime.fromisoformat(str(s).strip())
+    return _dt_to_jd(dt if dt.tzinfo else dt.replace(tzinfo=zone))
+
+
+def _natal_point(chart: dict, name: str) -> float:
+    if name.lower() == "south node":
+        return _normalize(_natal_longitude(chart, "North Node") + 180)
+    return _natal_longitude(chart, name)
+
+
+def find_transits(name: str, start: str, end: str, transit_planet: str = None,
+                  natal_planet: str = None, aspect: str = None, tz: str = None) -> dict:
+    """Every exact pass of a transiting body over a natal aspect point in [start, end], past or future."""
+    chart = _load_chart(name)
+    zone = chart_tz(chart, tz)
+    start_jd, end_jd = parse_local(start, zone), parse_local(end, zone)
+    if end_jd <= start_jd:
+        raise ValueError("end must be after start")
+    if transit_planet:
+        transit_planet = _named(TRANSIT_IDS, transit_planet, "planet")
+    if aspect:
+        aspect = _named(ASPECTS, aspect, "aspect")
+    cycles_only = not transit_planet and not natal_planet
+    t_planets = [transit_planet] if transit_planet else list(SLOW)
+    natal_names = [p["name"] for p in chart["planets"]]
+    aspects = [aspect] if aspect else list(CYCLE_ASPECTS if cycles_only else ASPECTS)
+
+    def fmt(jd):
+        return _jd_to_dt(jd).astimezone(zone).strftime("%Y-%m-%d %H:%M")
+
+    rows = []
+    for tp in t_planets:
+        t_id = TRANSIT_IDS[tp]
+        step = 0.5 if tp == "Moon" else 2.0 if tp in SLOW and tp != "North Node" else 1.0
+        n_planets = [natal_planet] if natal_planet else [tp] if cycles_only else natal_names
+        points = {}
+        for np_name in n_planets:
+            try:
+                n_lon = _natal_point(chart, np_name)
+            except ValueError:
+                if natal_planet:
+                    raise
+                continue
+            for asp in aspects:
+                for target in _aspect_targets(n_lon, ASPECTS[asp]):
+                    points.setdefault(target, []).append((np_name, asp))
+        for jd, target in _find_crossings(t_id, list(points), start_jd, end_jd, step):
+            speed = _get_lon_speed(jd, t_id)[1]
+            # the node's ordinary motion is backward, so "retrograde" would mislead for it
+            turned = speed > 0 if tp == "North Node" else speed < 0
+            for np_name, asp in points[target]:
+                row = {"date": fmt(jd), "transit": tp, "aspect": asp, "natal": np_name,
+                       "direct" if tp == "North Node" else "retrograde": turned, "_jd": jd, "_target": target}
+                same = tp.lower() == np_name.lower()
+                if asp == "Conjunction" and same:
+                    row["kind"] = "nodal return" if tp == "North Node" else "return"
+                elif tp == "North Node" and (same and asp == "Opposition"
+                                             or np_name.lower() == "south node" and asp == "Conjunction"):
+                    row["kind"] = "nodal reversal"
+                rows.append(row)
+
+    # Passes of one transit that fall within 300 days of each other are one event seen several times.
+    rows.sort(key=lambda r: (r["transit"], r["natal"], r["aspect"], r["_target"], r["_jd"]))
+    group = []
+    for i, r in enumerate(rows + [None]):
+        prev = group[-1] if group else None
+        if r and prev and all(r[k] == prev[k] for k in ("transit", "natal", "aspect", "_target")) \
+                and r["_jd"] - prev["_jd"] < 300:
+            group.append(r)
+            continue
+        for n, g in enumerate(group, 1):
+            g["pass"] = f"{n} of {len(group)}"
+        group = [r] if r else []
+    rows.sort(key=lambda r: r["_jd"])
+    for r in rows:
+        del r["_jd"], r["_target"]
+    return {"name": name, "timezone": str(zone), "start": fmt(start_jd), "end": fmt(end_jd),
+            "scope": "each slow body to its own natal place" if cycles_only else "as asked",
+            "count": len(rows), "passes": rows}
+
+
 # ── 3. lunar_return ──
 
 def lunar_return(name: str, target_date: str = None) -> dict:

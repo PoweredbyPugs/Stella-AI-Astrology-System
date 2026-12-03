@@ -55,7 +55,7 @@ def _point(b: dict) -> dict:
 
 
 async def get_octave_period(level: str, datetime: Optional[str] = None, idx: Optional[int] = None,
-                            natal: Optional[str] = None) -> str:
+                            natal: Optional[str] = None, full: bool = False) -> str:
     """The Octave period at a level: its ba (figure), shi (next), house, point and palace; with a birth date, the personal packet with ji and sources.
 
     Args:
@@ -63,11 +63,15 @@ async def get_octave_period(level: str, datetime: Optional[str] = None, idx: Opt
         datetime: instant to read (ISO; a bare date means local noon; America/New_York unless an offset is given); default now
         idx: period index, wins over datetime
         natal: birth date YYYY-MM-DD for the personal reading (ba, shi, ji); omit for the Global period
+        full: also send each source's long text (thousands of words); default short text only
     """
     try:
         i = _idx(level, datetime, idx)
         if natal:
             d = P.packet(level, i, natal)
+            if not full:
+                d["sources"] = {k: {x: y for x, y in v.items() if x != "full"} if v else v
+                                for k, v in d["sources"].items()}
             d["palace"] = E.palace(d["global"], d["number"])
             return _out(d)
         p = E.period(level, i, None)

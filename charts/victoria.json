@@ -1,0 +1,543 @@
+{
+  "meta": {
+    "name": "victoria",
+    "generated": "2026-12-03T02:19:38+00:00",
+    "version": "1.0.0"
+  },
+  "birthData": {
+    "date": "1819-05-24",
+    "time": "04:15:00",
+    "timezone": "Europe/London",
+    "location": {
+      "latitude": 51.5052,
+      "longitude": -0.1877
+    },
+    "julianDay": "2385578.677951"
+  },
+  "sect": {
+    "isDaySect": true,
+    "isNightSect": false,
+    "sectLabel": "Day",
+    "sectLight": "Sun",
+    "sectBenefic": "Jupiter",
+    "sectMalefic": "Saturn",
+    "contrarySectLight": "Moon",
+    "contrarySectBenefic": "Venus",
+    "contrarySectMalefic": "Mars"
+  },
+  "angles": {
+    "ascendant": {
+      "longitude": "66.13",
+      "sign": "Gemini",
+      "degreeInSign": "6.13"
+    },
+    "midheaven": {
+      "longitude": "302.52",
+      "sign": "Aquarius",
+      "degreeInSign": "2.52"
+    },
+    "descendant": {
+      "longitude": "246.13",
+      "sign": "Sagittarius",
+      "degreeInSign": "6.13"
+    },
+    "imumCoeli": {
+      "longitude": "122.52",
+      "sign": "Leo",
+      "degreeInSign": "2.52"
+    }
+  },
+  "houses": [
+    {
+      "house": 1,
+      "sign": "Gemini",
+      "ruler": "Mercury"
+    },
+    {
+      "house": 2,
+      "sign": "Cancer",
+      "ruler": "Moon"
+    },
+    {
+      "house": 3,
+      "sign": "Leo",
+      "ruler": "Sun"
+    },
+    {
+      "house": 4,
+      "sign": "Virgo",
+      "ruler": "Mercury"
+    },
+    {
+      "house": 5,
+      "sign": "Libra",
+      "ruler": "Venus"
+    },
+    {
+      "house": 6,
+      "sign": "Scorpio",
+      "ruler": "Mars"
+    },
+    {
+      "house": 7,
+      "sign": "Sagittarius",
+      "ruler": "Jupiter"
+    },
+    {
+      "house": 8,
+      "sign": "Capricorn",
+      "ruler": "Saturn"
+    },
+    {
+      "house": 9,
+      "sign": "Aquarius",
+      "ruler": "Saturn"
+    },
+    {
+      "house": 10,
+      "sign": "Pisces",
+      "ruler": "Jupiter"
+    },
+    {
+      "house": 11,
+      "sign": "Aries",
+      "ruler": "Mars"
+    },
+    {
+      "house": 12,
+      "sign": "Taurus",
+      "ruler": "Venus"
+    }
+  ],
+  "planets": [
+    {
+      "name": "Sun",
+      "longitude": "62.1199",
+      "sign": "Gemini",
+      "degreeInSign": "2.12",
+      "house": 1,
+      "speed": "0.9604",
+      "isRetrograde": false,
+      "dignities": {
+        "planet": "Sun",
+        "sign": "Gemini",
+        "degree": "2.12",
+        "longitude": "62.1199",
+        "domicile": false,
+        "exaltation": false,
+        "triplicity": {
+          "isTriplicityRuler": false,
+          "rulerType": null
+        },
+        "term": {
+          "isInOwnTerm": false,
+          "termRuler": "Mercury"
+        },
+        "face": {
+          "isInOwnFace": false,
+          "faceRuler": "Jupiter"
+        },
+        "detriment": false,
+        "fall": false,
+        "score": 0,
+        "condition": "neutral"
+      },
+      "sect": {
+        "isInSect": true,
+        "sectAlignment": "in sect",
+        "isSectLight": true,
+        "isSectBenefic": false,
+        "isSectMalefic": false
+      }
+    },
+    {
+      "name": "Moon",
+      "longitude": "63.6961",
+      "sign": "Gemini",
+      "degreeInSign": "3.70",
+      "house": 1,
+      "speed": "12.4108",
+      "isRetrograde": false,
+      "dignities": {
+        "planet": "Moon",
+        "sign": "Gemini",
+        "degree": "3.70",
+        "longitude": "63.6961",
+        "domicile": false,
+        "exaltation": false,
+        "triplicity": {
+          "isTriplicityRuler": false,
+          "rulerType": null
+        },
+        "term": {
+          "isInOwnTerm": false,
+          "termRuler": "Mercury"
+        },
+        "face": {
+          "isInOwnFace": false,
+          "faceRuler": "Jupiter"
+        },
+        "detriment": false,
+        "fall": false,
+        "score": 0,
+        "condition": "neutral"
+      },
+      "sect": {
+        "isInSect": false,
+        "sectAlignment": "contrary to sect",
+        "isSectLight": false,
+        "isSectBenefic": false,
+        "isSectMalefic": false
+      }
+    },
+    {
+      "name": "Mercury",
+      "longitude": "38.9361",
+      "sign": "Taurus",
+      "degreeInSign": "8.94",
+      "house": 12,
+      "speed": "0.5795",
+      "isRetrograde": false,
+      "dignities": {
+        "planet": "Mercury",
+        "sign": "Taurus",
+        "degree": "8.94",
+        "longitude": "38.9361",
+        "domicile": false,
+        "exaltation": false,
+        "triplicity": {
+          "isTriplicityRuler": false,
+          "rulerType": null
+        },
+        "term": {
+          "isInOwnTerm": true,
+          "termRuler": "Mercury"
+        },
+        "face": {
+          "isInOwnFace": true,
+          "faceRuler": "Mercury"
+        },
+        "detriment": false,
+        "fall": false,
+        "score": 3,
+        "condition": "moderate"
+      },
+      "sect": {
+        "isInSect": true,
+        "sectAlignment": "neutral",
+        "note": "Mercury adapts to the sect it finds itself in"
+      }
+    },
+    {
+      "name": "Venus",
+      "longitude": "26.5844",
+      "sign": "Aries",
+      "degreeInSign": "26.58",
+      "house": 11,
+      "speed": "1.1803",
+      "isRetrograde": false,
+      "dignities": {
+        "planet": "Venus",
+        "sign": "Aries",
+        "degree": "26.58",
+        "longitude": "26.5844",
+        "domicile": false,
+        "exaltation": false,
+        "triplicity": {
+          "isTriplicityRuler": false,
+          "rulerType": null
+        },
+        "term": {
+          "isInOwnTerm": false,
+          "termRuler": "Saturn"
+        },
+        "face": {
+          "isInOwnFace": true,
+          "faceRuler": "Venus"
+        },
+        "detriment": true,
+        "fall": false,
+        "score": -4,
+        "condition": "weakened"
+      },
+      "sect": {
+        "isInSect": false,
+        "sectAlignment": "contrary to sect",
+        "isSectLight": false,
+        "isSectBenefic": false,
+        "isSectMalefic": false
+      }
+    },
+    {
+      "name": "Mars",
+      "longitude": "17.6673",
+      "sign": "Aries",
+      "degreeInSign": "17.67",
+      "house": 11,
+      "speed": "0.7547",
+      "isRetrograde": false,
+      "dignities": {
+        "planet": "Mars",
+        "sign": "Aries",
+        "degree": "17.67",
+        "longitude": "17.6673",
+        "domicile": true,
+        "exaltation": false,
+        "triplicity": {
+          "isTriplicityRuler": false,
+          "rulerType": null
+        },
+        "term": {
+          "isInOwnTerm": false,
+          "termRuler": "Mercury"
+        },
+        "face": {
+          "isInOwnFace": false,
+          "faceRuler": "Sun"
+        },
+        "detriment": false,
+        "fall": false,
+        "score": 5,
+        "condition": "strong"
+      },
+      "sect": {
+        "isInSect": false,
+        "sectAlignment": "contrary to sect",
+        "isSectLight": false,
+        "isSectBenefic": false,
+        "isSectMalefic": false
+      }
+    },
+    {
+      "name": "Jupiter",
+      "longitude": "316.9237",
+      "sign": "Aquarius",
+      "degreeInSign": "16.92",
+      "house": 9,
+      "speed": "0.0406",
+      "isRetrograde": false,
+      "dignities": {
+        "planet": "Jupiter",
+        "sign": "Aquarius",
+        "degree": "16.92",
+        "longitude": "316.9237",
+        "domicile": false,
+        "exaltation": false,
+        "triplicity": {
+          "isTriplicityRuler": true,
+          "rulerType": "participating"
+        },
+        "term": {
+          "isInOwnTerm": true,
+          "termRuler": "Jupiter"
+        },
+        "face": {
+          "isInOwnFace": false,
+          "faceRuler": "Mercury"
+        },
+        "detriment": false,
+        "fall": false,
+        "score": 5,
+        "condition": "strong"
+      },
+      "sect": {
+        "isInSect": true,
+        "sectAlignment": "in sect",
+        "isSectLight": false,
+        "isSectBenefic": true,
+        "isSectMalefic": false
+      }
+    },
+    {
+      "name": "Saturn",
+      "longitude": "358.7420",
+      "sign": "Pisces",
+      "degreeInSign": "28.74",
+      "house": 10,
+      "speed": "0.0765",
+      "isRetrograde": false,
+      "dignities": {
+        "planet": "Saturn",
+        "sign": "Pisces",
+        "degree": "28.74",
+        "longitude": "358.7420",
+        "domicile": false,
+        "exaltation": false,
+        "triplicity": {
+          "isTriplicityRuler": false,
+          "rulerType": null
+        },
+        "term": {
+          "isInOwnTerm": true,
+          "termRuler": "Saturn"
+        },
+        "face": {
+          "isInOwnFace": false,
+          "faceRuler": "Mars"
+        },
+        "detriment": false,
+        "fall": false,
+        "score": 2,
+        "condition": "moderate"
+      },
+      "sect": {
+        "isInSect": true,
+        "sectAlignment": "in sect",
+        "isSectLight": false,
+        "isSectBenefic": false,
+        "isSectMalefic": true
+      }
+    },
+    {
+      "name": "Uranus",
+      "longitude": "263.3761",
+      "sign": "Sagittarius",
+      "degreeInSign": "23.38",
+      "house": 7,
+      "speed": "-0.0370",
+      "isRetrograde": true,
+      "dignities": null,
+      "sect": null
+    },
+    {
+      "name": "Neptune",
+      "longitude": "267.9903",
+      "sign": "Sagittarius",
+      "degreeInSign": "27.99",
+      "house": 7,
+      "speed": "-0.0235",
+      "isRetrograde": true,
+      "dignities": null,
+      "sect": null
+    },
+    {
+      "name": "Pluto",
+      "longitude": "357.3728",
+      "sign": "Pisces",
+      "degreeInSign": "27.37",
+      "house": 10,
+      "speed": "0.0129",
+      "isRetrograde": false,
+      "dignities": null,
+      "sect": null
+    },
+    {
+      "name": "North Node",
+      "longitude": "19.7334",
+      "sign": "Aries",
+      "degreeInSign": "19.73",
+      "house": 11,
+      "speed": "-0.1061",
+      "isRetrograde": true,
+      "dignities": null,
+      "sect": null
+    },
+    {
+      "name": "Chiron",
+      "longitude": "358.5742",
+      "sign": "Pisces",
+      "degreeInSign": "28.57",
+      "house": 10,
+      "speed": "0.0337",
+      "isRetrograde": false,
+      "dignities": null,
+      "sect": null
+    }
+  ],
+  "depositors": {
+    "chains": {
+      "Sun": {
+        "planet": "Sun",
+        "sign": "Gemini",
+        "depositor": "Mercury",
+        "depositsTo": "Mercury",
+        "receivesFrom": []
+      },
+      "Moon": {
+        "planet": "Moon",
+        "sign": "Gemini",
+        "depositor": "Mercury",
+        "depositsTo": "Mercury",
+        "receivesFrom": []
+      },
+      "Mercury": {
+        "planet": "Mercury",
+        "sign": "Taurus",
+        "depositor": "Venus",
+        "depositsTo": "Venus",
+        "receivesFrom": [
+          "Sun",
+          "Moon"
+        ]
+      },
+      "Venus": {
+        "planet": "Venus",
+        "sign": "Aries",
+        "depositor": "Mars",
+        "depositsTo": "Mars",
+        "receivesFrom": [
+          "Mercury"
+        ]
+      },
+      "Mars": {
+        "planet": "Mars",
+        "sign": "Aries",
+        "depositor": "Mars",
+        "depositsTo": "Mars",
+        "receivesFrom": [
+          "Venus",
+          "Mars"
+        ]
+      },
+      "Jupiter": {
+        "planet": "Jupiter",
+        "sign": "Aquarius",
+        "depositor": "Saturn",
+        "depositsTo": "Saturn",
+        "receivesFrom": [
+          "Saturn"
+        ]
+      },
+      "Saturn": {
+        "planet": "Saturn",
+        "sign": "Pisces",
+        "depositor": "Jupiter",
+        "depositsTo": "Jupiter",
+        "receivesFrom": [
+          "Jupiter"
+        ]
+      }
+    },
+    "mutualReceptions": [
+      {
+        "planets": [
+          "Jupiter",
+          "Saturn"
+        ],
+        "type": "domicile",
+        "description": "Jupiter in Aquarius and Saturn in Pisces"
+      }
+    ],
+    "finalDispositor": "Mars",
+    "hasFinalDispositor": true
+  },
+  "lots": {
+    "fortune": {
+      "longitude": "67.71",
+      "sign": "Gemini",
+      "degreeInSign": "7.71",
+      "ruler": "Mercury"
+    },
+    "spirit": {
+      "longitude": "64.56",
+      "sign": "Gemini",
+      "degreeInSign": "4.56",
+      "ruler": "Mercury"
+    }
+  },
+  "timing": {
+    "zodiacalReleasing": null,
+    "profections": null
+  },
+  "house_system": "whole_sign"
+}

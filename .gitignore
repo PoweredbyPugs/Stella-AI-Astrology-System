@@ -11,9 +11,16 @@ __pycache__/
 
 # Personal chart data — never commit
 charts/*.json
+# ...except public historical figures the tests pin values on
+!charts/darwin.json
+!charts/lincoln.json
+!charts/victoria.json
+!charts/roosevelt.json
 charts/*.bak
 charts/readings/
 charts/memory/*.json
+charts/journals/
+data/patterns.json
 
 # Octave written-reading cache (keys hold birth dates)
 data/forecasts.json

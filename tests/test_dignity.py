@@ -3,7 +3,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from dignity import essential_dignities, condition_word, sect_status, sect_block
 
-FIX = json.load(open(Path(__file__).parent / "fixtures" / "skyki_hour_chris.json"))
+import pytest
+_FIX = Path(__file__).parent / "fixtures" / "skyki_hour_chris.json"
+if not _FIX.exists():   # a living person's reading: kept locally, not in the repo
+    pytest.skip("private fixture tests/fixtures/skyki_hour_chris.json is not present", allow_module_level=True)
+FIX = json.load(open(_FIX))
 SIGN_START = {"Aries": 0, "Taurus": 30, "Gemini": 60, "Cancer": 90, "Leo": 120, "Virgo": 150,
               "Libra": 180, "Scorpio": 210, "Sagittarius": 240, "Capricorn": 270, "Aquarius": 300, "Pisces": 330}
 

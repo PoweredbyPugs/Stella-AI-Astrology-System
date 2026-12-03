@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Fix REFERENCES edges between Insights and NatalPlacements."""
 from neo4j import GraphDatabase
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+from stella_config import NEO4J_USER, NEO4J_PASS  # the login lives in .env, never in the code
 
-d = GraphDatabase.driver("bolt://localhost:7687", auth=("neo4j", "[REDACTED]"))
+d = GraphDatabase.driver("bolt://localhost:7687", auth=(NEO4J_USER, NEO4J_PASS))
 
 ALL_NAMES = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn",
              "Uranus", "Neptune", "Pluto", "ASC", "MC", "Node"]

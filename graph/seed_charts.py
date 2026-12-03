@@ -11,7 +11,10 @@ from neo4j import GraphDatabase
 import requests
 
 NEO4J_URI = "bolt://localhost:7687"
-NEO4J_AUTH = ("neo4j", "[REDACTED]")
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+from stella_config import NEO4J_USER, NEO4J_PASS  # the login lives in .env, never in the code
+NEO4J_AUTH = (NEO4J_USER, NEO4J_PASS)
 HELIOS = "http://baratie:3000"
 CHART_DIR = Path(__file__).parent.parent / "charts"
 

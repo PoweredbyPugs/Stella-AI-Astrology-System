@@ -501,6 +501,7 @@ private charts (`chris`, `lisa`) and need those files present locally.
 
 - **Founders Online** answers this server with a bot challenge, so there is no fetch
   tool for it. Its entries go in through `journal_add`.
+- **Two test files skip on a fresh clone.** `tests/test_skyki.py` and `tests/test_dignity.py` check against a living person's reading, kept locally and not committed.
 - **Names with spaces** are saved as different filenames by Helios and by `charts/`.
   Use one-word chart names.
 - **ChromaDB on Python 3.14** is broken (pydantic v1). The `.ingest-venv` (3.13) works

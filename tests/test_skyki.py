@@ -7,7 +7,11 @@ import skyki, sky
 from zr import house_from
 from ephemeris import _load_chart
 
-FIX = json.load(open(Path(__file__).parent / "fixtures" / "skyki_hour_chris.json"))
+import pytest
+_FIX = Path(__file__).parent / "fixtures" / "skyki_hour_chris.json"
+if not _FIX.exists():   # a living person's reading: kept locally, not in the repo
+    pytest.skip("private fixture tests/fixtures/skyki_hour_chris.json is not present", allow_module_level=True)
+FIX = json.load(open(_FIX))
 MAITLAND = (28.6278, -81.3631)
 
 def iso(s):

@@ -59,7 +59,8 @@ class _Life:
 def _fig(f) -> Optional[dict]:
     if f is None:
         return None
-    out = {"n": f.n, "name": f.name, "trigrams": f"{f.up.source} over {f.lo.source}"}
+    # The Gnostic Book of Changes title, as the wheel tools give it; not Wilhelm's.
+    out = {"n": f.n, "name": wheel._figure(f.n)["title"], "trigrams": f"{f.up.source} over {f.lo.source}"}
     borrowed = {side: r.inherited for side, r in (("upper", f.up), ("lower", f.lo)) if r.inherited}
     if borrowed:
         out["five_borrowed_from"] = borrowed
@@ -89,8 +90,9 @@ def _overlapping(periods: list, a: datetime, b: datetime) -> list:
     return [q for q in periods if q["from"] < b and (q["to"] is None or q["to"] > a)]
 
 
-def _lines(periods: list, a: datetime, b: datetime) -> list:
-    """Releasing periods as one line each, which is a third the size of a record per period."""
+def _lines(periods: list, a: datetime, b: datetime, when: int = 10) -> list:
+    """Releasing periods as one line each, which is a third the size of a record per period.
+    A period's loosing is the moment its own sub-periods loose the bond, so it is named by their level."""
     out = []
     for q in periods:
         s = f"{q['lot']} L{q['level']} {q['sign']} ({q['ruler']}) {str(q['from'])[:10]} to {str(q['to'])[:10] if q['to'] else '?'}"
@@ -99,7 +101,7 @@ def _lines(periods: list, a: datetime, b: datetime) -> list:
         if q.get("loosing"):
             s += ", loosed"
         if q.get("loosing_at") and a <= q["loosing_at"] < b:
-            s += f", loosing of the bond {str(q['loosing_at'])[:10]}"
+            s += f", level {q['level'] + 1} loosing of the bond {str(q['loosing_at'])[:when]}"
         out.append(s)
     return out
 
@@ -157,7 +159,7 @@ def _lord_line(life: _Life, lord: dict, fmt: str) -> str:
     return f"{lord['lord']} ({lord['sign']}, from {life.local(lord['_from']).strftime(fmt)})"
 
 
-def _time_lords(life: _Life, profs: list, releasing: list) -> dict:
+def _time_lords(life: _Life, profs: list, releasing: list, levels=(2,)) -> dict:
     """planet -> why it is a time lord in this period."""
     lords: dict[str, list] = {}
 
@@ -168,12 +170,12 @@ def _time_lords(life: _Life, profs: list, releasing: list) -> dict:
     for p in profs:
         add(p["lord"], f"profection lord (age {p['age']}, {p['sign']})")
     for q in releasing:
-        if q["level"] != 2:
+        if q["level"] not in levels:
             continue
         lot = q["lot"].capitalize()
-        add(q["ruler"], f"rules {lot} level 2 {q['sign']}")
+        add(q["ruler"], f"rules {lot} level {q['level']} {q['sign']}")
         for planet in life.signs.get(q["sign"], []):
-            add(planet, f"in {lot} level 2 {q['sign']}")
+            add(planet, f"in {lot} level {q['level']} {q['sign']}")
     return lords
 
 
@@ -218,12 +220,14 @@ def life_sheet(name: str, start: str, end: str, level: str = "year", tz: Optiona
                 lords.setdefault(lord["lord"], []).append(f"lord of the month ({lord['sign']})")
                 at = lord["_to"]
             row["lord_of_month"] = [_lord_line(life, m, "%Y-%m-%d") for m in months]
+            row["lords_on_figure"] = _double_lit(life, p.fig, lords)   # the matches, not a double-lit call
         row.update(figure=_fig(p.fig), profection=profs, releasing=_lines(rel, a, b), time_lords=lords)
         if level == "year":
             row["double_lit"] = _double_lit(life, p.fig, lords)
         rows.append(row)
     return {**life.head(), "level": level, "hexagrams": life.keys,
-            "note": "figure is the level's trigram over its container's; double_lit is year level only",
+            "note": "figure is the level's trigram over its container's; double_lit is year level only; "
+                    "lords_on_figure lists matches at month level and is not a double-lit call",
             "rows": rows}
 
 
@@ -238,8 +242,9 @@ def _inner(life: _Life, p) -> dict:
     return {"number": stack["day"], "figure": _fig(E.figure(stack, "day"))}
 
 
-def _trace(life: _Life, days: dict, idx: int) -> Optional[dict]:
-    """Where the day's two lines land and come from: the nearest day carrying the other end's number."""
+def _trace(row_date: dict, days: dict, idx: int) -> Optional[dict]:
+    """Where the day's two lines land and come from: the nearest day carrying the other end's number,
+    dated as the row that carries it (the local day whose noon falls in that Ki day)."""
     n = days[idx].number
     out = {}
     for label, table, step in (("to", TRACE, 1), ("from", TRACE_FROM, -1)):
@@ -248,8 +253,8 @@ def _trace(life: _Life, days: dict, idx: int) -> Optional[dict]:
         other, kind = table[n]
         for off in range(1, 10):
             q = days.get(idx + step * off)
-            if q is not None and q.number == other:
-                out[label] = {"number": other, "kind": kind, "date": life.local(q.start).strftime("%Y-%m-%d")}
+            if q is not None and q.number == other and q.idx in row_date:
+                out[label] = {"number": other, "kind": kind, "date": row_date[q.idx]}
                 break
     return out or None
 
@@ -266,6 +271,10 @@ def day_sheet(name: str, start: str, end: str, tz: Optional[str] = None) -> dict
     noons = [d0 + timedelta(days=i, hours=12) for i in range(n)]
     idx = [ki_solar.period_index(ki_solar.dt_to_jd(t), "day") for t in noons]
     days = _day_periods(life, idx[0] - 9, idx[-1] + 9)   # nine either side, for the traces
+    row_date = {}
+    for k in range(-11, n + 11):
+        t = d0 + timedelta(days=k, hours=12)
+        row_date.setdefault(ki_solar.period_index(ki_solar.dt_to_jd(t), "day"), t.strftime("%Y-%m-%d"))
     releasing = _zr(life, d0, d1 + timedelta(days=1), (3, 4))
     transits: dict[str, list] = {}
     stop = (d1 + timedelta(days=1)).strftime("%Y-%m-%d")
@@ -288,10 +297,18 @@ def day_sheet(name: str, start: str, end: str, tz: Optional[str] = None) -> dict
             if edge is not None and a < edge < b:
                 row["ki_day_changes_at"] = life.local(edge).strftime("%H:%M")
         at = life.naive(noon)
-        row["releasing"] = _lines(_overlapping(releasing, at, at + timedelta(seconds=1)), at, at)
+        at_noon = _overlapping(releasing, at, at + timedelta(seconds=1))
+        row["releasing"] = _lines(at_noon, life.naive(a), life.naive(b), 16)
         now = _lords(life, noon)
         row["lord_of_month"] = _lord_line(life, now["month"], "%Y-%m-%d")
         row["lord_of_day"] = _lord_line(life, now["day"], "%Y-%m-%d %H:%M")
+        lords = _time_lords(life, [], at_noon, (3, 4))
+        for key in ("month", "day"):
+            lords.setdefault(now[key]["lord"], []).append(f"lord of the {key} ({now[key]['sign']})")
+        on = {"principal": _double_lit(life, p.fig, lords),
+              "inner": _double_lit(life, E.figure(personal_stack(life.natal["month"], p.gstack), "day"), lords)}
+        if any(on.values()):
+            row["lords_on_figure"] = {k: v for k, v in on.items() if v}
         moon = sky._moon_at(jd)
         row["moon"] = {"sign": moon["sign"], "phase": moon["phase"],
                        "hexagram": wheel.place(eph._get_lon(jd, eph.PLANET_IDS["Moon"]))["key"]}
@@ -302,7 +319,7 @@ def day_sheet(name: str, start: str, end: str, tz: Optional[str] = None) -> dict
             row["sun_on_natal_line"] = on
         if row["date"] in transits:
             row["transits"] = transits[row["date"]]
-        trace = _trace(life, days, i)
+        trace = _trace(row_date, days, i)
         if trace:
             row["trace"] = trace
         rows.append(row)
@@ -403,8 +420,8 @@ def register_sheets(mcp) -> None:
         """
         return _j(day_sheet, name, start, end, tz)
 
-    @mcp.tool()
-    async def place_events(name: str, events: Union[list, str], scores: Union[list, str, None] = None,
+    @mcp.tool(name="place_events")   # named apart: an inner place_events would shadow the function it calls
+    async def place_events_tool(name: str, events: Union[list, str], scores: Union[list, str, None] = None,
                            tz: Optional[str] = None) -> str:
         """Lay dated events on a life: each event's year and day numbers and figures (and double-lit time lords), and the events grouped along the six lines of the circuit (1->4, 4->2, 2->8, 8->5, 5->7, 7->1) as what happened at the start against what happened where it lands.
 

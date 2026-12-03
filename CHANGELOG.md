@@ -1,5 +1,13 @@
 # Stella Changelog
 
+## 2026.12.02 — sheet fixes reported from claude.ai; lords on the figure
+
+- `place_events` returned the text of a coroutine: the tool function had the same name as the function it calls and shadowed it. The tool is now registered as `place_events_tool` under the name `place_events`, and a test calls it through the server.
+- `get_day_sheet` trace dates were a day early whenever the Ki day turned after local noon. A row takes its number at noon, so a trace now names the local day whose noon falls in the landing Ki day, not the day that Ki day opens.
+- Both sheets print The Gnostic Book of Changes titles (Danger, Unfinished Business, Persona), as the wheel tools do, not Wilhelm's.
+- A releasing line's loosing is the moment its own sub-periods loose the bond, so it is now labelled with their level ("level 3 loosing of the bond" on a level 2 line). On the day sheet a level 4 loosing shows on the day it happens, with its time.
+- New `lords_on_figure` on month rows and day rows: every time lord whose natal or prenatal hexagram is the row's figure, with why it is a time lord. On day rows the lords are the lord of the month, the lord of the day, and the rulers of and natal planets in the level 3 and 4 signs, checked against the principal and the inner figure. It is a list of matches, not a double-lit call; that rule is still year level only.
+
 ## 2026.12.02 — lords of the month and of the day
 
 - `get_life_sheet` at month level and `get_day_sheet` name the profection lord of the month; the day sheet also names the lord of the day. The month is a twelfth of the profection year, counted from the year's sign at the birthday. The day is a twelfth of that month, about two and a half days, counted from the month's sign (Valens). Each carries the sign and when it began. On month rows the lords of the month are also listed among the time lords.

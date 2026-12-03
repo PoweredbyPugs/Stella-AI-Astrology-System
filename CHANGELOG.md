@@ -13,6 +13,7 @@ A life check took dozens of small calls joined by hand, and the joining was wher
 - `journal_add`, `journal_get`, `journal_fetch_my_day` (124th-126th, `journals.py`, `charts/journals/`). Founders Online answers this server with a bot challenge, so there is no fetch for it; its entries go in through `journal_add`.
 - `get_octave_period`: with `natal`, sources now carry the short text only; `full=true` brings the long text back.
 - `generate_chart`: a saved chart is also written to `charts/`, where the name-taking tools read; new `time_source` and `rodden_rating`, kept under `meta`.
+- Pinned from the four biography studies (`tests/test_life_tools.py`): natal numbers and personal great years for Darwin, Lincoln, Victoria and Roosevelt; the year numbers of their named events; the studies' double-lit years; Roosevelt's September 1901 (year 55, month 51); June 1858 as 55 for Darwin and Lincoln; Victoria's accession on a principal 5 day in a 5 year; Darwin's Spirit in Capricorn 1835 to 1862 and Roosevelt's in Gemini 1893 to 1913.
 - Pinned: Darwin 1848 (22, Jupiter natal 22.6) and 1856 (47, Mars prenatal 47.2), Lincoln 1865 (47, Mars), Victoria 1861 (36, Pluto natal 36.6), and Lincoln 1848 as the control. The charts for darwin, lincoln, victoria and roosevelt are now committed.
 
 ## 2026.11.30 — dignity names in any case; solar arcs at any date

@@ -170,3 +170,91 @@ def test_memory_rate_retire_and_validate_once(tmp_path, monkeypatch):
     assert [i["id"] for i in json.loads(stella_server.recall("t"))["insights"]] == [a]
     assert "error" in json.loads(stella_server.rate_reflection("t", "nope", 3))
     assert "error" in json.loads(stella_server.rate_reflection("t", a, 9))
+
+
+# ── Values from the four biography studies (as of 2 Dec 2026), reproduced by the sheets ──
+
+STUDY = {
+    # life: (first year, last year, natal triple, personal great years as {number: first Ki year})
+    "darwin": (1809, 1882, (2, 2, 5), {8: 1830, 9: 1842, 1: 1854, 2: 1866, 3: 1878}),
+    "lincoln": (1809, 1865, (2, 2, 5), {8: 1830, 9: 1842, 1: 1854}),
+    "victoria": (1819, 1901, (1, 5, 1), {7: 1830, 8: 1842, 9: 1854, 1: 1866, 2: 1878, 3: 1890}),
+    "roosevelt": (1858, 1919, (7, 9, 3), {7: 1866, 8: 1878, 9: 1890, 1: 1902, 2: 1914}),
+}
+_sheets = {}
+
+
+def _life(name):
+    if name not in _sheets:
+        first, last = STUDY[name][:2]
+        _sheets[name] = sheets.life_sheet(name, str(first), str(last))
+    return _sheets[name]
+
+
+def _numbers(name):
+    return {r["period"]: r["number"] for r in _life(name)["rows"]}
+
+
+@pytest.mark.parametrize("name", list(STUDY))
+def test_study_natal_numbers_and_great_years(name):
+    import ki
+    _first, _last, triple, great = STUDY[name]
+    sheet = _life(name)
+    y, m, d = (int(x) for x in ephemeris._load_chart(name)["birthData"]["date"].split("-"))
+    assert ki.calculate_ki_all(y, m, d) == triple
+    assert sheet["natal"] == {"principal": triple[0], "inner": triple[1]}
+    opens = {}
+    for r in sheet["rows"]:
+        opens.setdefault(r["great_year"], r["period"])
+    assert {n: opens[n] for n in great} == great
+
+
+@pytest.mark.parametrize("name,number,years", [
+    ("darwin", 4, [1835, 1844, 1853, 1862, 1871, 1880]),   # Galápagos, Essay, Royal Medal, Orchids, Descent, Movement in Plants
+    ("darwin", 9, [1831, 1858, 1867]),                     # Beagle, Wallace, Variation
+    ("lincoln", 9, [1840, 1849, 1858]),
+    ("lincoln", 3, [1834, 1861]),                          # first win; inauguration and Fort Sumter
+    ("lincoln", 5, [1854, 1863]), ("lincoln", 7, [1856, 1865]), ("lincoln", 8, [1857]),   # 5-to-7 twice; Dred Scott to Gettysburg
+    ("victoria", 5, [1837]), ("victoria", 1, [1851, 1887]),   # accession; Great Exhibition and Golden Jubilee
+    ("victoria", 2, [1861]), ("victoria", 8, [1867]),         # the 2-to-8 trace
+    ("roosevelt", 3, [1901]), ("roosevelt", 6, [1886, 1895, 1904, 1913]),
+    ("roosevelt", 8, [1897]), ("roosevelt", 5, [1903]),       # Navy post to Panama
+])
+def test_study_year_numbers(name, number, years):
+    numbers = _numbers(name)
+    assert [numbers[y] for y in years] == [number] * len(years)
+
+
+@pytest.mark.parametrize("name,year,fig,trigrams,planet", [
+    ("lincoln", 1847, 49, "7 over 9", "Sun"),
+    ("victoria", 1840, 41, "8 over 7", "Jupiter"), ("victoria", 1857, 49, "7 over 9", "Moon"),
+    ("victoria", 1900, 51, "3 over 3", "Mars"),
+    ("roosevelt", 1878, 31, "7 over 8", "Saturn"), ("roosevelt", 1884, 53, "4 over 8", "Moon"),
+    ("roosevelt", 1886, 33, "6 over 8", "Saturn"),
+])
+def test_study_double_lit_years(name, year, fig, trigrams, planet):
+    row = next(r for r in _life(name)["rows"] if r["period"] == year)
+    assert (row["figure"]["n"], row["figure"]["trigrams"]) == (fig, trigrams)
+    assert planet in [d["planet"] for d in row["double_lit"]]
+
+
+def test_study_months_and_days():
+    year = next(r for r in _life("roosevelt")["rows"] if r["period"] == 1901)
+    assert (year["figure"]["n"], year["figure"]["trigrams"]) == (55, "3 over 9")
+    sept = sheets.life_sheet("roosevelt", "1901-09-14", "1901-09-14", "month")["rows"][0]   # sworn in
+    assert (sept["figure"]["n"], sept["figure"]["trigrams"]) == (51, "3 over 3")
+    for name in ("darwin", "lincoln"):   # June 1858, two days apart: the 9 year's 3 month
+        june = sheets.life_sheet(name, "1858-06-20", "1858-06-20", "month")["rows"][0]
+        assert (june["year"], june["number"], june["figure"]["n"], june["figure"]["trigrams"]) == (9, 3, 55, "3 over 9")
+    accession = sheets.day_sheet("victoria", "1837-06-20", "1837-06-20")["rows"][0]
+    assert accession["principal"]["number"] == 5 and _numbers("victoria")[1837] == 5
+
+
+def test_study_releasing():
+    capricorn = [s for r in _life("darwin")["rows"] for s in r["releasing"] if s.startswith("spirit L1 Capricorn")][0]
+    assert "1835-09-24 to 1862-05-05" in capricorn   # three octaves, from a 4 year to a 4 year
+    assert (_numbers("darwin")[1835], _numbers("darwin")[1862]) == (4, 4)
+    gemini = [s for r in _life("roosevelt")["rows"] for s in r["releasing"] if s.startswith("spirit L1 Gemini")][0]
+    assert "1893-04-26 to 1913-01-12" in gemini      # the whole rise
+    cancer = [s for r in _life("victoria")["rows"] for s in r["releasing"] if s.startswith("spirit L1 Cancer")][0]
+    assert cancer.startswith("spirit L1 Cancer (Moon) 1819-05-24")

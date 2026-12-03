@@ -1,7 +1,7 @@
 {
   "meta": {
     "name": "roosevelt",
-    "generated": "2026-12-03T02:19:47+00:00",
+    "generated": "2026-12-03T04:39:11+00:00",
     "version": "1.0.0"
   },
   "birthData": {
@@ -112,17 +112,17 @@
   "planets": [
     {
       "name": "Sun",
-      "longitude": "214.3250",
+      "longitude": "214.3251",
       "sign": "Scorpio",
-      "degreeInSign": "4.32",
+      "degreeInSign": "4.33",
       "house": 6,
       "speed": "0.9994",
       "isRetrograde": false,
       "dignities": {
         "planet": "Sun",
         "sign": "Scorpio",
-        "degree": "4.32",
-        "longitude": "214.3250",
+        "degree": "4.33",
+        "longitude": "214.3251",
         "domicile": false,
         "exaltation": false,
         "triplicity": {
@@ -152,17 +152,17 @@
     },
     {
       "name": "Moon",
-      "longitude": "106.8589",
+      "longitude": "106.8605",
       "sign": "Cancer",
       "degreeInSign": "16.86",
       "house": 2,
-      "speed": "14.2869",
+      "speed": "14.2868",
       "isRetrograde": false,
       "dignities": {
         "planet": "Moon",
         "sign": "Cancer",
         "degree": "16.86",
-        "longitude": "106.8589",
+        "longitude": "106.8605",
         "domicile": true,
         "exaltation": false,
         "triplicity": {
@@ -192,7 +192,7 @@
     },
     {
       "name": "Mercury",
-      "longitude": "212.9613",
+      "longitude": "212.9615",
       "sign": "Scorpio",
       "degreeInSign": "2.96",
       "house": 6,
@@ -202,7 +202,7 @@
         "planet": "Mercury",
         "sign": "Scorpio",
         "degree": "2.96",
-        "longitude": "212.9613",
+        "longitude": "212.9615",
         "domicile": false,
         "exaltation": false,
         "triplicity": {
@@ -230,7 +230,7 @@
     },
     {
       "name": "Venus",
-      "longitude": "258.2680",
+      "longitude": "258.2681",
       "sign": "Sagittarius",
       "degreeInSign": "18.27",
       "house": 7,
@@ -240,7 +240,7 @@
         "planet": "Venus",
         "sign": "Sagittarius",
         "degree": "18.27",
-        "longitude": "258.2680",
+        "longitude": "258.2681",
         "domicile": false,
         "exaltation": false,
         "triplicity": {
@@ -270,7 +270,7 @@
     },
     {
       "name": "Mars",
-      "longitude": "288.0631",
+      "longitude": "288.0632",
       "sign": "Capricorn",
       "degreeInSign": "18.06",
       "house": 8,
@@ -280,7 +280,7 @@
         "planet": "Mars",
         "sign": "Capricorn",
         "degree": "18.06",
-        "longitude": "288.0631",
+        "longitude": "288.0632",
         "domicile": false,
         "exaltation": true,
         "triplicity": {
@@ -350,7 +350,7 @@
     },
     {
       "name": "Saturn",
-      "longitude": "131.6699",
+      "longitude": "131.6700",
       "sign": "Leo",
       "degreeInSign": "11.67",
       "house": 3,
@@ -360,7 +360,7 @@
         "planet": "Saturn",
         "sign": "Leo",
         "degree": "11.67",
-        "longitude": "131.6699",
+        "longitude": "131.6700",
         "domicile": false,
         "exaltation": false,
         "triplicity": {

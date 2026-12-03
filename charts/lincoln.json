@@ -1,7 +1,7 @@
 {
   "meta": {
     "name": "lincoln",
-    "generated": "2026-12-02T20:09:15+00:00",
+    "generated": "2026-12-03T04:39:11+00:00",
     "version": "1.0.0"
   },
   "birthData": {
@@ -112,7 +112,7 @@
   "planets": [
     {
       "name": "Sun",
-      "longitude": "323.4575",
+      "longitude": "323.4577",
       "sign": "Aquarius",
       "degreeInSign": "23.46",
       "house": 1,
@@ -122,7 +122,7 @@
         "planet": "Sun",
         "sign": "Aquarius",
         "degree": "23.46",
-        "longitude": "323.4575",
+        "longitude": "323.4577",
         "domicile": false,
         "exaltation": false,
         "triplicity": {
@@ -152,7 +152,7 @@
     },
     {
       "name": "Moon",
-      "longitude": "296.9912",
+      "longitude": "296.9937",
       "sign": "Capricorn",
       "degreeInSign": "26.99",
       "house": 12,
@@ -162,7 +162,7 @@
         "planet": "Moon",
         "sign": "Capricorn",
         "degree": "26.99",
-        "longitude": "296.9912",
+        "longitude": "296.9937",
         "domicile": false,
         "exaltation": false,
         "triplicity": {
@@ -192,17 +192,17 @@
     },
     {
       "name": "Mercury",
-      "longitude": "340.3045",
+      "longitude": "340.3047",
       "sign": "Pisces",
       "degreeInSign": "10.30",
       "house": 2,
-      "speed": "1.4771",
+      "speed": "1.4770",
       "isRetrograde": false,
       "dignities": {
         "planet": "Mercury",
         "sign": "Pisces",
         "degree": "10.30",
-        "longitude": "340.3045",
+        "longitude": "340.3047",
         "domicile": false,
         "exaltation": false,
         "triplicity": {
@@ -230,7 +230,7 @@
     },
     {
       "name": "Venus",
-      "longitude": "7.4610",
+      "longitude": "7.4612",
       "sign": "Aries",
       "degreeInSign": "7.46",
       "house": 3,
@@ -240,7 +240,7 @@
         "planet": "Venus",
         "sign": "Aries",
         "degree": "7.46",
-        "longitude": "7.4610",
+        "longitude": "7.4612",
         "domicile": false,
         "exaltation": false,
         "triplicity": {
@@ -270,7 +270,7 @@
     },
     {
       "name": "Mars",
-      "longitude": "205.4970",
+      "longitude": "205.4971",
       "sign": "Libra",
       "degreeInSign": "25.50",
       "house": 9,
@@ -280,7 +280,7 @@
         "planet": "Mars",
         "sign": "Libra",
         "degree": "25.50",
-        "longitude": "205.4970",
+        "longitude": "205.4971",
         "domicile": false,
         "exaltation": false,
         "triplicity": {
@@ -310,7 +310,7 @@
     },
     {
       "name": "Jupiter",
-      "longitude": "352.0855",
+      "longitude": "352.0856",
       "sign": "Pisces",
       "degreeInSign": "22.09",
       "house": 2,
@@ -320,7 +320,7 @@
         "planet": "Jupiter",
         "sign": "Pisces",
         "degree": "22.09",
-        "longitude": "352.0855",
+        "longitude": "352.0856",
         "domicile": true,
         "exaltation": false,
         "triplicity": {
@@ -423,7 +423,7 @@
     },
     {
       "name": "North Node",
-      "longitude": "216.1608",
+      "longitude": "216.1607",
       "sign": "Scorpio",
       "degreeInSign": "6.16",
       "house": 10,
@@ -445,6 +445,68 @@
     }
   ],
   "depositors": {
+    "chains": {
+      "Sun": {
+        "planet": "Sun",
+        "sign": "Aquarius",
+        "depositor": "Saturn",
+        "depositsTo": "Saturn",
+        "receivesFrom": []
+      },
+      "Moon": {
+        "planet": "Moon",
+        "sign": "Capricorn",
+        "depositor": "Saturn",
+        "depositsTo": "Saturn",
+        "receivesFrom": []
+      },
+      "Mercury": {
+        "planet": "Mercury",
+        "sign": "Pisces",
+        "depositor": "Jupiter",
+        "depositsTo": "Jupiter",
+        "receivesFrom": []
+      },
+      "Venus": {
+        "planet": "Venus",
+        "sign": "Aries",
+        "depositor": "Mars",
+        "depositsTo": "Mars",
+        "receivesFrom": [
+          "Mars"
+        ]
+      },
+      "Mars": {
+        "planet": "Mars",
+        "sign": "Libra",
+        "depositor": "Venus",
+        "depositsTo": "Venus",
+        "receivesFrom": [
+          "Venus"
+        ]
+      },
+      "Jupiter": {
+        "planet": "Jupiter",
+        "sign": "Pisces",
+        "depositor": "Jupiter",
+        "depositsTo": "Jupiter",
+        "receivesFrom": [
+          "Mercury",
+          "Jupiter",
+          "Saturn"
+        ]
+      },
+      "Saturn": {
+        "planet": "Saturn",
+        "sign": "Sagittarius",
+        "depositor": "Jupiter",
+        "depositsTo": "Jupiter",
+        "receivesFrom": [
+          "Sun",
+          "Moon"
+        ]
+      }
+    },
     "mutualReceptions": [
       {
         "planets": [
@@ -460,15 +522,15 @@
   },
   "lots": {
     "fortune": {
-      "longitude": "348.60",
+      "longitude": "348.59",
       "sign": "Pisces",
-      "degreeInSign": "18.60",
+      "degreeInSign": "18.59",
       "ruler": "Jupiter"
     },
     "spirit": {
-      "longitude": "295.66",
+      "longitude": "295.67",
       "sign": "Capricorn",
-      "degreeInSign": "25.66",
+      "degreeInSign": "25.67",
       "ruler": "Saturn"
     }
   },

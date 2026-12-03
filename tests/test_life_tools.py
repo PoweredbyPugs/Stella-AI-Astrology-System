@@ -273,3 +273,50 @@ def test_lords_of_the_month_and_day():
     assert months["1848-03"]["lord_of_month"] == ["Jupiter (Pisces, from 1848-02-12)", "Mars (Aries, from 1848-03-13)"]
     assert "lord of the month (Aries)" in months["1848-03"]["time_lords"]["Mars"]
     assert "lord_of_month" not in sheets.life_sheet("darwin", "1848", "1848")["rows"][0]
+
+
+# ── Bugs reported from claude.ai, 2 Dec 2026 ──
+
+def test_place_events_tool_returns_the_table():
+    out = run(stella_server.mcp.call_tool("place_events", {"name": "darwin", "events": [{"date": "1848-11-13", "label": "father dies"}]}))
+    text = (out[0] if isinstance(out, tuple) else out)[0].text
+    assert json.loads(text)["events"][0]["ki_year"] == 1848   # was the text of an un-awaited coroutine
+
+
+def test_trace_dates_name_the_row_that_carries_the_number():
+    rows = sheets.day_sheet("victoria", "1837-05-20", "1837-07-20")["rows"]
+    assert any(r.get("ki_day_changes_at", "00:00") > "12:00" for r in rows)   # the case that was a day early
+    number = {r["date"]: r["principal"]["number"] for r in rows}
+    checked = 0
+    for r in rows:
+        for end in (r.get("trace") or {}).values():
+            if end["date"] in number:
+                assert number[end["date"]] == end["number"], (r["date"], end)
+                checked += 1
+    assert checked > 40
+
+
+def test_sheets_use_gnostic_titles():
+    row = sheets.life_sheet("darwin", "1854", "1854")["rows"][0]
+    assert row["figure"] == {"n": 29, "name": "Danger", "trigrams": "1 over 1", "five_borrowed_from": {"upper": "great_year"}}
+    assert _year("darwin", 1848)["figure"]["name"] == "Persona"
+
+
+def test_loosing_is_named_by_level_and_shown_on_its_own_day():
+    year = sheets.life_sheet("darwin", "1854", "1854")["rows"][0]
+    assert any(s.startswith("spirit L2 Cancer") and "level 3 loosing of the bond 1854-07-03" in s for s in year["releasing"])
+    rows = sheets.day_sheet("victoria", "1837-05-20", "1837-07-20")["rows"]
+    marks = [(r["date"], s) for r in rows for s in r["releasing"] if " L3 " in s and "level 4 loosing of the bond" in s]
+    assert marks
+    for date, s in marks:   # the level 4 loosing is on the day it happens, with its time
+        assert s.split("loosing of the bond ")[1][:10] == date and len(s.split("loosing of the bond ")[1]) == 16
+
+
+def test_lords_on_figure_is_a_neutral_list():
+    months = sheets.life_sheet("victoria", "1837-01-10", "1838-01-10", "month")["rows"]
+    assert all(isinstance(r["lords_on_figure"], list) and "double_lit" not in r for r in months)
+    days = sheets.day_sheet("victoria", "1837-05-20", "1837-07-20")["rows"]
+    hits = [r["lords_on_figure"] for r in days if "lords_on_figure" in r]
+    assert hits and all(set(h) <= {"principal", "inner"} for h in hits)
+    one = next(iter(hits[0].values()))[0]
+    assert set(one) == {"planet", "hexagram", "as"}

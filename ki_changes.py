@@ -351,7 +351,8 @@ def lookup_hexagram_gnostic(hex_num: int, changing_lines: list = None) -> dict:
     """
     try:
         from neo4j import GraphDatabase
-        driver = GraphDatabase.driver("bolt://localhost:7687", auth=("neo4j", "[REDACTED]"))
+        from stella_config import NEO4J_URI, NEO4J_USER, NEO4J_PASS
+        driver = GraphDatabase.driver(NEO4J_URI, auth=(NEO4J_USER, NEO4J_PASS))
 
         results = {"hexagram": hex_num, "judgment": None, "line_readings": {}}
 

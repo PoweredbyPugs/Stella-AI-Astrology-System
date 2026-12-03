@@ -20,6 +20,7 @@ charts/*.bak
 charts/readings/
 charts/memory/*.json
 charts/journals/
+tests/fixtures/skyki_hour_chris.json
 data/patterns.json
 
 # Octave written-reading cache (keys hold birth dates)

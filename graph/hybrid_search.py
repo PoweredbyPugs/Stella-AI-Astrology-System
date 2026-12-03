@@ -83,7 +83,7 @@ def build_filters(*, layer=None, trust_tier=None, planet=None, sign=None, house=
             number = 0
         if not 1 <= number <= 64:
             raise ValueError(f"hexagram must be a number from 1 to 64, not {hexagram!r}")
-        # Rudd's chapters carry `gene_keys`, the Gnostic Book of Changes `hexagrams`.
+        # Rudd's chapters carry `gene_keys`; the Gnostic Book of Changes and Ra Uru Hu's books `hexagrams`.
         preds.append("$f_hexagram IN coalesce(i.gene_keys, []) + coalesce(i.hexagrams, [])")
         params["f_hexagram"] = number
     if section and section.strip():

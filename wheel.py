@@ -589,12 +589,49 @@ def _clip_head(text: str) -> tuple[Optional[str], str]:
     return m.group(1).strip().title(), text[m.end():].strip()
 
 
+RAVE_TITLE = "The Complete Rave I'Ching"
+COMPANION_TITLE = "Rave I'Ching Line Companion"
+
+
+def _ra(run, n: int, line: Optional[int], companion: bool) -> list[str]:
+    """Ra Uru Hu's gate and line from the knowledge graph (graph/ingest_rave.py), planets as words."""
+    rows = run("""MATCH (i:Interpretation {source_title: $t}) WHERE $n IN i.hexagrams
+                  RETURN i.line AS line, i.line_name AS name, i.exalted AS exalted, i.detriment AS detriment,
+                         i.text AS text ORDER BY i.chunk_index""", t=RAVE_TITLE, n=n)
+    if not rows:
+        return [f"[Gate {n} of the Rave I'Ching is not in the knowledge graph.]"]
+    gate = next((r for r in rows if r["line"] is None), None)
+    lines = {r["line"]: r for r in rows if r["line"]}
+    parts = []
+    if gate:
+        text = gate["text"]
+        parts.append(text if line is None else "\n".join(text.split("\n")[:3]))
+    if line is None:
+        def planets(r):
+            got = [f"{r[k]} {w}" for k, w in (("exalted", "exalted"), ("detriment", "in detriment")) if r.get(k)]
+            return ", ".join(got) or "no planet named"
+        parts.append("Lines: " + "; ".join(f"{k} {lines[k]['name']} ({planets(lines[k])})" for k in sorted(lines)))
+        parts.append("[Give line=1..6 for Ra's text of the line; companion=true adds his lecture on it.]")
+        return parts
+    if line in lines:
+        parts.append(f"### Ra: line {line}, {lines[line]['name']}\n" + "\n".join(lines[line]["text"].split("\n")[1:]))
+    if companion:
+        talk = run("""MATCH (i:Interpretation {source_title: $t, line_key: $k})
+                      RETURN i.text AS text ORDER BY i.chunk_index""", t=COMPANION_TITLE, k=f"{n}.{line}")
+        parts.append(f"### Ra's lecture on the line (Line Companion)\n" + "\n\n".join(r["text"] for r in talk)
+                     if talk else f"[No Line Companion passage for {n}.{line} is in the knowledge graph.]")
+    else:
+        parts.append("[Ra's lecture on this line is left out; companion=true adds it.]")
+    return parts
+
+
 def reading(hexagram: int, line: Optional[int] = None, sphere: Optional[str] = None, rudd: str = "forms",
-            editor: bool = False, run=None) -> str:
-    """Rudd's Gene Key beside the same hexagram and line in The Gnostic Book of Changes, as text.
+            editor: bool = False, run=None, companion: bool = False) -> str:
+    """Rudd's Gene Key, Ra Uru Hu's gate and The Gnostic Book of Changes for one hexagram and line, as text.
 
     rudd: "forms" (the names and the two shadow forms), "names", "shadow", "gift", "siddhi" or "all".
     editor: add the Gnostic editor's judgment and notes on the hexagram.
+    companion: add Ra's lecture on the line from the Line Companion.
     """
     n = int(hexagram)
     if not 1 <= n <= 64:
@@ -671,6 +708,16 @@ def reading(hexagram: int, line: Optional[int] = None, sphere: Optional[str] = N
                              f"{f['guide']}: {f['heading']}\n\n{f['text']}{note}")
             if not found:
                 parts.append(f"[No line {line} passage for the sphere of {label} was found in Rudd's guides in the graph.]")
+
+    # ── Ra Uru Hu ──
+    parts.append(f"## Ra Uru Hu: gate {n} (Rave I'Ching)")
+    if run is None:
+        parts.append("[The knowledge graph is not connected here, so Ra's text is not included.]")
+    else:
+        try:
+            parts += _ra(run, n, line, companion)
+        except Exception as ex:
+            parts.append(f"[Ra's text could not be read from the knowledge graph ({ex}).]")
 
     # ── The Gnostic Book of Changes ──
     h = load_gnostic().get(n)
@@ -780,8 +827,8 @@ async def get_wheel_timing(start: Optional[str] = None, end: Optional[str] = Non
 
 
 async def get_wheel_reading(hexagram: int, line: Optional[int] = None, sphere: Optional[str] = None,
-                            rudd: str = "forms", editor: bool = False) -> str:
-    """What a hexagram and line of the wheel mean, from the sources: Rudd's Gene Key and the same hexagram and line in The Gnostic Book of Changes, side by side. Rudd: the shadow, gift and siddhi names and the two shadow forms (repressive and reactive nature) in his words; with `sphere`, his reading of that line in that sphere from the Genius, Love and Prosperity guides, since in Rudd a line's theme depends on the sphere. Gnostic: the judgment and image, and for the line every translation, the commentary and the notes (Siu, Wing, the editor, the lettered readings). The texts are quoted, not interpreted: keep the two voices apart when reading them to the person.
+                            rudd: str = "forms", editor: bool = False, companion: bool = False) -> str:
+    """What a hexagram and line of the wheel mean, from the sources: Rudd's Gene Key, Ra Uru Hu's gate (Rave I'Ching: channel, centre, circuit, and for each line the planet that exalts it and the planet in detriment) and the same hexagram and line in The Gnostic Book of Changes, side by side. Rudd: the shadow, gift and siddhi names and the two shadow forms (repressive and reactive nature) in his words; with `sphere`, his reading of that line in that sphere from the Genius, Love and Prosperity guides, since in Rudd a line's theme depends on the sphere. Gnostic: the judgment and image, and for the line every translation, the commentary and the notes (Siu, Wing, the editor, the lettered readings). The texts are quoted, not interpreted: keep the two voices apart when reading them to the person.
 
     Args:
         hexagram: King Wen number, 1 to 64
@@ -789,9 +836,10 @@ async def get_wheel_reading(hexagram: int, line: Optional[int] = None, sphere: O
         sphere: Life's Work, Evolution, Radiance, Purpose, Attraction, IQ, EQ, SQ, Core, Vocation, Culture, Brand or Pearl; adds Rudd's reading of the line in that sphere
         rudd: How much of Rudd's chapter: "forms" (default: names and the two shadow forms), "names", "shadow", "gift", "siddhi" (one level whole, long) or "all"
         editor: Add the Gnostic editor's judgment and notes on the hexagram (default false)
+        companion: Add Ra Uru Hu's lecture on the line from the Line Companion (long; default false)
     """
     try:
-        return await asyncio.to_thread(reading, hexagram, line, sphere, rudd, editor)
+        return await asyncio.to_thread(reading, hexagram, line, sphere, rudd, editor, None, companion)
     except Exception as ex:
         return _err(ex)
 

@@ -1,7 +1,7 @@
 {
   "meta": {
     "name": "victoria",
-    "generated": "2026-12-03T02:19:38+00:00",
+    "generated": "2026-12-03T04:39:11+00:00",
     "version": "1.0.0"
   },
   "birthData": {
@@ -112,7 +112,7 @@
   "planets": [
     {
       "name": "Sun",
-      "longitude": "62.1199",
+      "longitude": "62.1201",
       "sign": "Gemini",
       "degreeInSign": "2.12",
       "house": 1,
@@ -122,7 +122,7 @@
         "planet": "Sun",
         "sign": "Gemini",
         "degree": "2.12",
-        "longitude": "62.1199",
+        "longitude": "62.1201",
         "domicile": false,
         "exaltation": false,
         "triplicity": {
@@ -152,7 +152,7 @@
     },
     {
       "name": "Moon",
-      "longitude": "63.6961",
+      "longitude": "63.6985",
       "sign": "Gemini",
       "degreeInSign": "3.70",
       "house": 1,
@@ -162,7 +162,7 @@
         "planet": "Moon",
         "sign": "Gemini",
         "degree": "3.70",
-        "longitude": "63.6961",
+        "longitude": "63.6985",
         "domicile": false,
         "exaltation": false,
         "triplicity": {
@@ -192,7 +192,7 @@
     },
     {
       "name": "Mercury",
-      "longitude": "38.9361",
+      "longitude": "38.9362",
       "sign": "Taurus",
       "degreeInSign": "8.94",
       "house": 12,
@@ -202,7 +202,7 @@
         "planet": "Mercury",
         "sign": "Taurus",
         "degree": "8.94",
-        "longitude": "38.9361",
+        "longitude": "38.9362",
         "domicile": false,
         "exaltation": false,
         "triplicity": {
@@ -230,7 +230,7 @@
     },
     {
       "name": "Venus",
-      "longitude": "26.5844",
+      "longitude": "26.5846",
       "sign": "Aries",
       "degreeInSign": "26.58",
       "house": 11,
@@ -240,7 +240,7 @@
         "planet": "Venus",
         "sign": "Aries",
         "degree": "26.58",
-        "longitude": "26.5844",
+        "longitude": "26.5846",
         "domicile": false,
         "exaltation": false,
         "triplicity": {
@@ -270,7 +270,7 @@
     },
     {
       "name": "Mars",
-      "longitude": "17.6673",
+      "longitude": "17.6675",
       "sign": "Aries",
       "degreeInSign": "17.67",
       "house": 11,
@@ -280,7 +280,7 @@
         "planet": "Mars",
         "sign": "Aries",
         "degree": "17.67",
-        "longitude": "17.6673",
+        "longitude": "17.6675",
         "domicile": true,
         "exaltation": false,
         "triplicity": {
@@ -350,7 +350,7 @@
     },
     {
       "name": "Saturn",
-      "longitude": "358.7420",
+      "longitude": "358.7421",
       "sign": "Pisces",
       "degreeInSign": "28.74",
       "house": 10,
@@ -360,7 +360,7 @@
         "planet": "Saturn",
         "sign": "Pisces",
         "degree": "28.74",
-        "longitude": "358.7420",
+        "longitude": "358.7421",
         "domicile": false,
         "exaltation": false,
         "triplicity": {

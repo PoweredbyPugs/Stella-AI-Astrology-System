@@ -626,12 +626,13 @@ def _ra(run, n: int, line: Optional[int], companion: bool) -> list[str]:
 
 
 def reading(hexagram: int, line: Optional[int] = None, sphere: Optional[str] = None, rudd: str = "forms",
-            editor: bool = False, run=None, companion: bool = False) -> str:
+            editor: bool = False, run=None, companion: bool = False, polarity: bool = False) -> str:
     """Rudd's Gene Key, Ra Uru Hu's gate and The Gnostic Book of Changes for one hexagram and line, as text.
 
     rudd: "forms" (the names and the two shadow forms), "names", "shadow", "gift", "siddhi" or "all".
     editor: add the Gnostic editor's judgment and notes on the hexagram.
     companion: add Ra's lecture on the line from the Line Companion.
+    polarity: add the default reading of the polarity hexagram at the same line.
     """
     n = int(hexagram)
     if not 1 <= n <= 64:
@@ -748,6 +749,11 @@ def reading(hexagram: int, line: Optional[int] = None, sphere: Optional[str] = N
             parts.append(_blocks(h["notes"]))
     else:
         parts.append("[The editor's judgment and notes on the hexagram are left out; editor=true adds them.]")
+    if polarity:
+        # The polarity sits opposite on the wheel, so a planet's opposite point falls on the same line of it.
+        parts.append("---\n\nThe polarity, read the same way:\n\n" + reading(pol, line, run=run))
+    else:
+        parts.append(f"[The polarity, hexagram {pol}, is named above but not read; polarity=true adds its reading.]")
     return "\n\n".join(p for p in parts if p).replace(" -- ", " — ")
 
 
@@ -827,7 +833,8 @@ async def get_wheel_timing(start: Optional[str] = None, end: Optional[str] = Non
 
 
 async def get_wheel_reading(hexagram: int, line: Optional[int] = None, sphere: Optional[str] = None,
-                            rudd: str = "forms", editor: bool = False, companion: bool = False) -> str:
+                            rudd: str = "forms", editor: bool = False, companion: bool = False,
+                            polarity: bool = False) -> str:
     """What a hexagram and line of the wheel mean, from the sources: Rudd's Gene Key, Ra Uru Hu's gate (Rave I'Ching: channel, centre, circuit, and for each line the planet that exalts it and the planet in detriment) and the same hexagram and line in The Gnostic Book of Changes, side by side. Rudd: the shadow, gift and siddhi names and the two shadow forms (repressive and reactive nature) in his words; with `sphere`, his reading of that line in that sphere from the Genius, Love and Prosperity guides, since in Rudd a line's theme depends on the sphere. Gnostic: the judgment and image, and for the line every translation, the commentary and the notes (Siu, Wing, the editor, the lettered readings). The texts are quoted, not interpreted: keep the two voices apart when reading them to the person.
 
     Args:
@@ -837,9 +844,10 @@ async def get_wheel_reading(hexagram: int, line: Optional[int] = None, sphere: O
         rudd: How much of Rudd's chapter: "forms" (default: names and the two shadow forms), "names", "shadow", "gift", "siddhi" (one level whole, long) or "all"
         editor: Add the Gnostic editor's judgment and notes on the hexagram (default false)
         companion: Add Ra Uru Hu's lecture on the line from the Line Companion (long; default false)
+        polarity: Add the reading of the polarity hexagram (the one opposite on the wheel, always named at the top) at the same line, from the same three sources (doubles the length; default false)
     """
     try:
-        return await asyncio.to_thread(reading, hexagram, line, sphere, rudd, editor, None, companion)
+        return await asyncio.to_thread(reading, hexagram, line, sphere, rudd, editor, None, companion, polarity)
     except Exception as ex:
         return _err(ex)
 

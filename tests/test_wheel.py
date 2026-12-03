@@ -305,3 +305,13 @@ def test_reading_refuses_bad_arguments():
                    {"hexagram": 3, "line": 2, "sphere": "Destiny"}):
         with pytest.raises(ValueError):
             wheel.reading(run=Graph(), **kwargs)
+
+
+def test_reading_adds_the_polarity_at_the_same_line_only_when_asked():
+    wheel._RUN = None
+    plain = wheel.reading(24, 4)
+    assert "Polarity: hexagram 44" in plain and "polarity=true adds its reading" in plain
+    assert "# Hexagram 44" not in plain
+    both = wheel.reading(24, 4, polarity=True)
+    assert "# Hexagram 44, " in both and ", line 4" in both.split("# Hexagram 44, ")[1].splitlines()[0]
+    assert both.count("The polarity, read the same way") == 1

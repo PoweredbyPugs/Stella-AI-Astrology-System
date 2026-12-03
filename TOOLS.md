@@ -281,8 +281,8 @@ In `wheel.py`. Titles from `data/gnostic.json`; Rudd's shadow / gift / siddhi na
 | # | Tool | Description |
 |---|------|-------------|
 | 115 | `find_transits` | Every exact pass to a natal chart between two dates, past or future, in local time; retrograde repeats numbered; returns, nodal returns and nodal reversals marked |
-| 116 | `get_life_sheet` | A row per Ki year or month: personal number, figure and borrowed 5, profection lord, releasing levels 1-2 for both lots, time lords, double-lit |
-| 117 | `get_day_sheet` | A row per local day: principal and inner numbers and figures, releasing levels 3-4, Moon, natal lines the Sun stands on, exact transits, trace dates |
+| 116 | `get_life_sheet` | A row per Ki year or month: personal number, figure and borrowed 5, profection lord (and the lord of the month on month rows), releasing levels 1-2 for both lots, time lords, double-lit |
+| 117 | `get_day_sheet` | A row per local day: principal and inner numbers and figures, profection lords of the month and day, releasing levels 3-4, Moon, natal lines the Sun stands on, exact transits, trace dates |
 | 118 | `place_events` | Dated events laid on the year and day, and grouped along the six lines of the circuit; quiet pairs marked, reader's scores kept |
 | 119 | `pattern_define` | Name a rule that spans lives |
 | 120 | `pattern_log` | Record how a pattern turned out for one life and period |

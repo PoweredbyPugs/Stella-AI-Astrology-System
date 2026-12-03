@@ -1,5 +1,9 @@
 # Stella Changelog
 
+## 2026.12.02 — lords of the month and of the day
+
+- `get_life_sheet` at month level and `get_day_sheet` name the profection lord of the month; the day sheet also names the lord of the day. The month is a twelfth of the profection year, counted from the year's sign at the birthday. The day is a twelfth of that month, about two and a half days, counted from the month's sign (Valens). Each carries the sign and when it began. On month rows the lords of the month are also listed among the time lords.
+
 ## 2026.12.02 — life and day sheets, past transits, patterns, journals (126 tools)
 
 A life check took dozens of small calls joined by hand, and the joining was where the errors came from. These return the finished table.

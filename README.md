@@ -140,7 +140,8 @@ A life check used to take dozens of calls joined by hand. These return the finis
   the same hexagram. A matching hexagram alone does not count; the planet must also be a
   time lord that year.
 - **`get_day_sheet(name, start, end)`** — one row per local day, read at local noon:
-  principal and inner day numbers with their figures, releasing levels 3–4, the Moon's
+  principal and inner day numbers with their figures, the profection lords of the month
+  and of the day (a twelfth of the year, and a twelfth of that), releasing levels 3–4, the Moon's
   sign, phase and hexagram, natal lines the Sun stands on, exact transits, and the dates
   the day's traces land on and come from. A Ki day is one degree of the Sun, so the row
   gives the time the number turns.

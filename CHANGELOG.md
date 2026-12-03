@@ -8,6 +8,7 @@
 - `knowledge_search` with `hexagram` now reaches both books; `tradition="human_design"` keeps to them.
 - The books are not in the repo. Pass their paths to the script, then run `rebuild_knowledge embed`.
 - `get_wheel_reading` now has three voices: Rudd, Ra and the Gnostic Book of Changes. For a hexagram, Ra's part gives the gate, its channels, centre and circuit, and the six lines with their planets; with `line`, Ra's text of that line; `companion=true` adds his lecture on it from the Line Companion.
+- `get_wheel_reading(polarity=true)` adds the reading of the polarity hexagram at the same line, from the same three sources. The polarity is still named at the top of every reading.
 
 ## 2026.12.02 — sheet fixes reported from claude.ai; lords on the figure
 

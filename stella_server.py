@@ -1549,12 +1549,15 @@ def knowledge_search(
     - house: 1-12
     - aspect: conjunction, sextile, square, trine, opposition
     - technique: essential_dignities, sect, zodiacal_releasing, profections, lots, transits, synastry, houses
-    - tradition: hellenistic, modern, evolutionary, archetypal, jungian, iching, stoic
+    - tradition: hellenistic, modern, evolutionary, archetypal, jungian, iching, stoic, gene_keys, human_design
     - author: filter by author name
     - top: number of results (default 5)
     - hexagram: 1-64. Keeps the search inside that hexagram's chapter in Rudd's
-      Gene Keys and The Gnostic Book of Changes, so a phrase every chapter
-      shares ("repressive nature") comes back for the one asked about.
+      Gene Keys, The Gnostic Book of Changes and Ra Uru Hu's Rave I'Ching and
+      Line Companion, so a phrase every chapter shares ("repressive nature")
+      comes back for the one asked about. Ra's lines name the planet that
+      exalts each line and the one in detriment (tradition human_design;
+      section "Line 3" narrows to a line).
     - section: words from a chapter or section heading, any case
       (e.g. "Shadow", "Sphere Of Your Evolution")
 

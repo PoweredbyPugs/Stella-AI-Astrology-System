@@ -319,7 +319,9 @@ Source texts in Neo4j, built by `build_graph.py` and the `graph/` scripts
 (`docker compose up -d` starts a local instance). Five layers: technical (Brennan,
 Lehman, Hand, Ebertin), psychological (Sasportas, Pelletier, Greene), archetypal
 (Tarnas, Hillman, Moore, Coppock), hermetic (Agrippa, Crowley's 777) and divinatory
-(Gnostic Book of Changes, Gene Keys, Waite, Tao Te Ching).
+(Gnostic Book of Changes, Gene Keys, Waite, Tao Te Ching), plus Ra Uru Hu's Rave I'Ching and Line
+Companion, where every hexagram line names the planet that exalts it and the one in detriment
+(`graph/ingest_rave.py`).
 
 `knowledge_search` is hybrid: a local embedding model (Ollama, `qwen3-embedding:4b`)
 finds passages by meaning, Lucene finds exact names, and the rankings are fused. Without

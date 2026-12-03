@@ -1,5 +1,13 @@
 # Stella Changelog
 
+## 2026.12.03 — Ra Uru Hu's Rave I'Ching and Line Companion in the knowledge graph
+
+- `graph/ingest_rave.py` (new). The Rave I'Ching PDF prints each line's planets in a symbol font, so its raw text reads "É p Regeneration" where the page shows the Pluto glyph and an up triangle. The ingest reads word positions (`pdftotext -bbox`), turns the eleven glyph letters into planet names and the triangle into "exalted" or "in detriment", and rebuilds the small-caps headings. One entry per gate (name, theme, channels, harmonic gate, centre, circuit, crosses) and one per line: 448 in all.
+- Every line entry carries `hexagrams`, `line`, `line_key`, `line_name`, `exalted` and `detriment`, so the graph is the lookup table: `MATCH (i:Interpretation {tradition: 'human_design', line_key: '28.1'}) RETURN i.exalted, i.detriment`. 375 lines name both planets, eight name one (5.6, 25.4, 37.1, 47.5, 47.6, 54.5, 57.3, 58.2) and 54.4 names none, as the book has it.
+- The Line Companion (Ra's lectures, 682 entries) is cut at each "HEXAGRAM n" and "n.k Line name" heading and labelled the same way.
+- `knowledge_search` with `hexagram` now reaches both books; `tradition="human_design"` keeps to them.
+- The books are not in the repo. Pass their paths to the script, then run `rebuild_knowledge embed`.
+
 ## 2026.12.02 — sheet fixes reported from claude.ai; lords on the figure
 
 - `place_events` returned the text of a coroutine: the tool function had the same name as the function it calls and shadowed it. The tool is now registered as `place_events_tool` under the name `place_events`, and a test calls it through the server.
